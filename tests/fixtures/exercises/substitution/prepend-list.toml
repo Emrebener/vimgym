@@ -1,0 +1,41 @@
+title = "Prepend text to several lines with :s"
+label = "core"
+kind = "edit"
+goal = 'Turn both items into a list: prepend "- " to each.'
+cursor = [3, 1]
+start = '''
+Shopping
+
+milk
+eggs
+'''
+target = '''
+Shopping
+
+- milk
+- eggs
+'''
+
+[[solution]]
+keys = "V"
+does = "select the whole current line"
+
+[[solution]]
+keys = "j"
+does = "stretch the selection one line down"
+
+[[solution]]
+keys = ":"
+does = "open the command line; vim fills in '<,'> meaning \"the selected lines\""
+
+[[solution]]
+keys = "s/^/- /"
+does = "replace the start of each line (^) with \"- \""
+
+[[solution]]
+keys = "<CR>"
+does = "run it"
+
+[[also]]
+keys = "<C-v>jI- <Esc>"
+does = "block-select the first column, insert once for both lines"

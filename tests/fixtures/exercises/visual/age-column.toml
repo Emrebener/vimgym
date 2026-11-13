@@ -1,0 +1,33 @@
+title = "Insert the same text on several lines with a block selection"
+label = "core"
+kind = "edit"
+goal = 'Put "age=" in front of each number.'
+cursor = [1, 10]
+start = '''
+alice    42  berlin
+bob      37  madrid
+'''
+target = '''
+alice    age=42  berlin
+bob      age=37  madrid
+'''
+
+[[solution]]
+keys = "<C-v>"
+does = "start a block selection on the first digit"
+
+[[solution]]
+keys = "j"
+does = "stretch the block one line down"
+
+[[solution]]
+keys = "I"
+does = "insert before the block"
+
+[[solution]]
+keys = "age="
+does = "type the text once"
+
+[[solution]]
+keys = "<Esc>"
+does = "leave insert mode; the text appears on every line of the block"

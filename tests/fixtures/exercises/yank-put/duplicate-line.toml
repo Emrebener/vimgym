@@ -1,0 +1,22 @@
+title = "Duplicate a line"
+label = "core"
+kind = "edit"
+goal = 'Make a copy of the line "one" just below it.'
+cursor = [1, 1]
+start = '''
+one
+two
+'''
+target = '''
+one
+one
+two
+'''
+
+[[solution]]
+keys = "yy"
+does = "copy the current line"
+
+[[solution]]
+keys = "p"
+does = "put the copy below the current line"

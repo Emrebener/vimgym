@@ -1,0 +1,30 @@
+title = "Jump to a word with a search"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "timeout".'
+cursor = [1, 1]
+filetype = "python"
+start = '''
+def load_config(path):
+    with open(path) as handle:
+        raw = handle.read()
+    settings = parse(raw)
+    settings.setdefault("retries", 3)
+    settings.setdefault("verbose", False)
+    return settings
+
+
+def connect(settings):
+    client = Client(settings["host"], settings["port"])
+    client.timeout = settings.get("wait", 30)
+    return client
+'''
+land_on = [12, 12, 7]
+
+[[solution]]
+keys = "/tim"
+does = "search forward for the first letters of the word"
+
+[[solution]]
+keys = "<CR>"
+does = "jump to the first match"
