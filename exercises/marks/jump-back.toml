@@ -5,37 +5,37 @@ goal = "Bump the image's last version number by one, then come back and make the
 cursor = [6, 33]
 filetype = "yaml"
 start = '''
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: v1
+kind: Pod
 metadata:
   name: shop-api
   labels:
     app.kubernetes.io/version: "1.7.4"
 spec:
-  template:
-    spec:
-      containers:
-        - name: api
-          image: registry.example.org/shop-api:1.8.0
+  containers:
+    - name: api
+      image: registry.example.org/shop-api:1.8.0
+      ports:
+        - containerPort: 8080
 '''
 target = '''
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: v1
+kind: Pod
 metadata:
   name: shop-api
   labels:
     app.kubernetes.io/version: "1.8.1"
 spec:
-  template:
-    spec:
-      containers:
-        - name: api
-          image: registry.example.org/shop-api:1.8.1
+  containers:
+    - name: api
+      image: registry.example.org/shop-api:1.8.1
+      ports:
+        - containerPort: 8080
 '''
 
 [[solution]]
-keys = "/image"
-does = "search forward for the image line"
+keys = "/ima"
+does = "search forward for the first letters of image"
 
 [[solution]]
 keys = "<CR>"

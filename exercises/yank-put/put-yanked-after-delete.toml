@@ -1,64 +1,53 @@
 title = "Put a yanked line after deleting another"
 label = "core"
 kind = "edit"
-goal = "Make nas and backup log in with the same IdentityFile line as studio, in place of their own."
-cursor = [2, 5]
-filetype = "sshconfig"
+goal = "Cut Slow Burn from set one, then add a second Tin Roof under Encore."
+cursor = [3, 1]
 start = '''
-Host studio
-    IdentityFile ~/.ssh/id_ed25519
-    HostName 192.168.1.20
+Set one
+Northern Lights
+Tin Roof
+Slow Burn
+Glass Harbour
 
-Host nas
-    IdentityFile ~/.ssh/id_rsa
-    HostName 192.168.1.30
+Set two
+Wire and Wood
+Low Tide
+Static Bloom
 
-Host backup
-    IdentityFile ~/.ssh/old_key
-    HostName backup.example.org
+Encore
 '''
 target = '''
-Host studio
-    IdentityFile ~/.ssh/id_ed25519
-    HostName 192.168.1.20
+Set one
+Northern Lights
+Tin Roof
+Glass Harbour
 
-Host nas
-    IdentityFile ~/.ssh/id_ed25519
-    HostName 192.168.1.30
+Set two
+Wire and Wood
+Low Tide
+Static Bloom
 
-Host backup
-    IdentityFile ~/.ssh/id_ed25519
-    HostName backup.example.org
+Encore
+Tin Roof
 '''
 
 [[solution]]
 keys = "yy"
-does = "copy (yank) studio's IdentityFile line"
+does = "copy (yank) the Tin Roof line"
 
 [[solution]]
-keys = "4j"
-does = "move down 4 lines, to the IdentityFile line of nas"
-
-[[solution]]
-keys = "dd"
-does = "delete it; the cursor is now on the HostName line. The deleted line has replaced your copy in the default register, so a plain P would only put back the line you just deleted"
-
-[[solution]]
-keys = '"0P'
-does = "put from register 0 instead, above the cursor, where the deleted line was: register 0 always holds your last yank, and deleting never changes it"
-
-[[solution]]
-keys = "4j"
-does = "move down 4 lines, to the IdentityFile line of backup"
+keys = "j"
+does = "move down to Slow Burn, the line right below"
 
 [[solution]]
 keys = "dd"
-does = "delete that one too; the default register now holds this deleted line"
+does = "delete Slow Burn. A delete also goes into the default register, so Slow Burn has now taken the place of your copy there"
 
 [[solution]]
-keys = '"0P'
-does = "register 0 still holds studio's line, so put it again in place of the deleted one"
+keys = "G"
+does = "jump to the last line, Encore"
 
-[[also]]
-keys = 'yy4jVp4jV"0p'
-does = "select a line and put over it to replace it; the replaced line goes into the default register, so the second replacement must also come from register 0"
+[[solution]]
+keys = '"0p'
+does = "a plain p would now paste Slow Burn, the line you just deleted. Register 0 always holds your last yank and deleting never changes it, so \"0p puts Tin Roof below Encore"
