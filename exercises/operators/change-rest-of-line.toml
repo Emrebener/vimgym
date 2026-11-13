@@ -1,32 +1,30 @@
 title = "Change the rest of a line"
 label = "core"
 kind = "edit"
-goal = 'Change the service description to "Backup to the NAS".'
-cursor = [2, 13]
+goal = 'Rename the launcher entry to just "Notes".'
+cursor = [2, 6]
 start = '''
-[Unit]
-Description=Temporary test service, delete me
-After=network.target
-
-[Service]
-ExecStart=/usr/local/bin/backup-tool --now
+[Desktop Entry]
+Name=Test build, do not use
+Exec=/opt/notes/notes-app
+Icon=notes
+Type=Application
 '''
 target = '''
-[Unit]
-Description=Backup to the NAS
-After=network.target
-
-[Service]
-ExecStart=/usr/local/bin/backup-tool --now
+[Desktop Entry]
+Name=Notes
+Exec=/opt/notes/notes-app
+Icon=notes
+Type=Application
 '''
 
 [[solution]]
 keys = "C"
-does = "change from the cursor to the end of the line: the old description is deleted and you are typing in its place"
+does = "change from the cursor to the end of the line: the old name is deleted and you are typing in its place"
 
 [[solution]]
-keys = "Backup to the NAS"
-does = "type the new description"
+keys = "Notes"
+does = "type the new name"
 
 [[solution]]
 keys = "<Esc>"

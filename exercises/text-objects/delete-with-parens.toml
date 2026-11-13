@@ -1,25 +1,33 @@
 title = "Delete brackets and what is inside them"
 label = "core"
 kind = "edit"
-goal = "Remove the decorator's argument list, brackets included, so the line reads just @lru_cache."
-cursor = [4, 15]
+goal = "Drop the needless cast in front of malloc, brackets included."
+cursor = [7, 19]
 start = '''
-from functools import lru_cache
+#include <stdlib.h>
+#include <string.h>
 
-
-@lru_cache(maxsize=128)
-def load_settings(path):
-    with open(path) as f:
-        return f.read()
+char *copy_name(const char *name)
+{
+    size_t size = strlen(name) + 1;
+    char *buf = (char *)malloc(size);
+    if (buf != NULL)
+        memcpy(buf, name, size);
+    return buf;
+}
 '''
 target = '''
-from functools import lru_cache
+#include <stdlib.h>
+#include <string.h>
 
-
-@lru_cache
-def load_settings(path):
-    with open(path) as f:
-        return f.read()
+char *copy_name(const char *name)
+{
+    size_t size = strlen(name) + 1;
+    char *buf = malloc(size);
+    if (buf != NULL)
+        memcpy(buf, name, size);
+    return buf;
+}
 '''
 
 [[solution]]

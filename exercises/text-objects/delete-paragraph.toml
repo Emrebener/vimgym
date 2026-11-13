@@ -1,24 +1,28 @@
 title = "Delete a paragraph"
 label = "core"
 kind = "edit"
-goal = "Delete the outdated note, so one blank line separates the paragraphs that are left."
-cursor = [6, 10]
+goal = "The staging server is back up: delete the paragraph about it, so one blank line separates what is left."
+cursor = [7, 13]
 start = '''
-# backup-tool
+Hi Sam,
 
-Copies your home directory to the NAS every night.
+Thanks for the review. I have pushed the fixes
+you asked for and rerun the tests.
 
-Note: the old cron script in ~/bin is still needed
-until version 2 ships, so do not delete it yet.
+The staging server is down again, so please
+hold off on deploying until tomorrow.
 
-Run it by hand with: backup-tool --now
+Best,
+Alex
 '''
 target = '''
-# backup-tool
+Hi Sam,
 
-Copies your home directory to the NAS every night.
+Thanks for the review. I have pushed the fixes
+you asked for and rerun the tests.
 
-Run it by hand with: backup-tool --now
+Best,
+Alex
 '''
 
 [[solution]]

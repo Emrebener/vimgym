@@ -7,13 +7,13 @@ start = '''
 # Deploy notes
 
 Always run the the migrations before restarting the app.
-Keep a backup of the database for a week.
+Check the error log once the app is up.
 '''
 target = '''
 # Deploy notes
 
 Always run the migrations before restarting the app.
-Keep a backup of the database for a week.
+Check the error log once the app is up.
 '''
 
 [[solution]]
