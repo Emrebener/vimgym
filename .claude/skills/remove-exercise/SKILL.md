@@ -7,8 +7,9 @@ description: Find a vimgym exercise by id or description, show its file and dele
 
 vimgym keeps one TOML file per exercise at `exercises/<topic>/<id>.toml`; the file name is the id.
 Removing an exercise means deleting that one file. Nothing else needs cleaning up: saved progress
-for an id that no longer exists is pruned automatically the next time any `vimgym` command runs (while every exercise file loads
-without problems; a broken file pauses pruning so it cannot cost saved progress).
+for an id that no longer exists is pruned automatically the next time any `vimgym` command runs
+(while every exercise file loads without problems; a broken file pauses pruning so it cannot cost
+saved progress).
 
 ## 1. Find it
 
@@ -27,8 +28,8 @@ Read the file and show the user its path and whole content.
 
 - If you found it from a description rather than an exact id, ask the user to confirm it is the
   right one before deleting.
-- Run `git status --short <path>`. If it shows `??`, the file was never committed and deleting it
-  cannot be undone with git: say so and ask before deleting.
+- Run `git status --short <path>`. If it prints anything, git cannot fully bring the file back
+  (`??`: never committed; `M`: local edits would be lost): say so and ask before deleting.
 - If the user may only want it out of rotation for a while, mention once that pressing `F2` on it
   during a session drops it without deleting anything, and `vimgym restore <id>` brings it back.
 
@@ -44,12 +45,12 @@ rm exercises/<topic>/<id>.toml
 Never a glob, never `-r`, never chained with `&&`, `;` or a pipe. Leave the topic directory in
 place even if it is now empty; an empty directory does nothing.
 
-If the id appears in `exercises/order.toml` (a starter exercise), remove that one entry from the
-list as well, so the starter order holds no stale ids.
+If the id is listed in `exercises/order.toml` (a starter exercise), leave it there: an id with no
+file is harmless, and the removal stays a one-file change.
 
 ## 4. Confirm and finish
 
 Run `vimgym list` again and confirm the exercise is gone and no `vimgym: ...` problem lines were
-printed. Do not commit. End by telling the user which file was deleted (and any change to
-`exercises/order.toml`), that its saved progress is pruned automatically, and that the deletion is
-uncommitted, so `git restore <path>` still brings the file back.
+printed. Do not commit. End by telling the user which file was deleted, that its saved progress
+has been pruned, and that the deletion is uncommitted: `git restore <path>` brings the file back,
+but its saved progress does not come back, so it starts again as new.
