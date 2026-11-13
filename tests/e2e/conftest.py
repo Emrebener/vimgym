@@ -1,6 +1,8 @@
+import os
 import shlex
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,7 @@ from vimgym.state import Store
 from .tmux import Tmux
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "exercises"
+NVIM_START_SECONDS = 20
 
 
 class Gym:
@@ -19,23 +22,54 @@ class Gym:
         self.tmp_path = tmp_path
         self.clean = clean
         self.state_dir = tmp_path / "state"
+        self.exercises = FIXTURES
         self._started: list[Tmux] = []
 
-    def run(self, *args: str, width: int = 120, height: int = 40) -> Tmux:
+    def command(self, *args: str, nvim_args: tuple[str, ...] = ()) -> list[str]:
+        """The command line `run` starts. The environment is set by `env` in the command itself:
+        the shared tmux server keeps the environment of whichever test started it (with
+        VIMGYM_NVIM_CLEAN=1, tests/conftest.py), and tmux gives a new pane its client's PATH
+        whatever `-e PATH=` says."""
         temp = self.tmp_path / "tmp"
         temp.mkdir(exist_ok=True)
-        env = {
-            "VIMGYM_STATE_DIR": str(self.state_dir),
-            "VIMGYM_EXERCISES": str(FIXTURES),
-            "TMPDIR": str(temp),          # session files land here even if the session is killed
-        }
+        command = ["env"]
         if self.clean:
-            env["VIMGYM_NVIM_CLEAN"] = "1"
-        command = shlex.join([sys.executable, "-m", "vimgym", *args])
+            command.append("VIMGYM_NVIM_CLEAN=1")
+        else:
+            command += ["-u", "VIMGYM_NVIM_CLEAN"]
+        command += [f"VIMGYM_STATE_DIR={self.state_dir}", f"VIMGYM_EXERCISES={self.exercises}",
+                    f"TMPDIR={temp}"]     # session files land here even if the session is killed
+        if nvim_args:
+            if not self.clean:
+                raise ValueError("an nvim wrapper is for factory-default Neovim only")
+            command.append(f"PATH={self._wrapper(nvim_args)}:{os.environ['PATH']}")
+        return [*command, sys.executable, "-m", "vimgym", *args]
+
+    def run(self, *args: str, width: int = 120, height: int = 40,
+            nvim_args: tuple[str, ...] = ()) -> Tmux:
+        """Start `vimgym args...`. `nvim_args` go in front of vimgym's own Neovim arguments,
+        through an `nvim` wrapper put first on PATH (factory-default Neovim only).
+
+        Every Neovim this starts is checked: `--clean` must be on its command line unless this
+        is a real-config Gym, and must not be on it if it is."""
         t = Tmux()
         self._started.append(t)
-        t.start(command, env, width=width, height=height)
+        t.start(shlex.join(self.command(*args, nvim_args=nvim_args)), {}, width=width,
+                height=height)
+        if self.clean:
+            assert_clean_start(t)
+        else:
+            assert_real_config_start(t)
         return t
+
+    def _wrapper(self, nvim_args: tuple[str, ...]) -> Path:
+        directory = self.tmp_path / "nvim-wrapper"
+        directory.mkdir(exist_ok=True)
+        wrapper = directory / "nvim"
+        wrapper.write_text(f'#!/bin/sh\nexec {shlex.join([shutil.which("nvim"), *nvim_args])} '
+                           '"$@"\n', encoding="utf-8")
+        wrapper.chmod(0o755)
+        return directory
 
     def journal(self) -> list[dict]:
         """Every recorded entry: history first (ingested), then the journal."""
@@ -49,6 +83,76 @@ class Gym:
     def close(self) -> None:
         for t in self._started:
             t.close()
+
+
+def _descendants(pid: int) -> list[int]:
+    """Every process below `pid`, from /proc."""
+    children: dict[int, list[int]] = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text()
+        except OSError:
+            continue
+        parent = int(stat.rsplit(")", 1)[1].split()[1])
+        children.setdefault(parent, []).append(int(entry.name))
+    found, todo = [], [pid]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            found.append(child)
+            todo.append(child)
+    return found
+
+
+def _nvim_command_lines(t: Tmux) -> list[list[str]]:
+    """The command lines of the Neovim processes (the UI and its server) running in `t`."""
+    pane = t._tmux("display-message", "-p", "-t", t.name, "#{pane_pid}").stdout.strip()
+    if not pane.isdigit():
+        return []
+    lines = []
+    for pid in [int(pane), *_descendants(int(pane))]:   # the shell may exec the command itself
+        try:
+            if Path(os.readlink(f"/proc/{pid}/exe")).name != "nvim":
+                continue
+            raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+        except OSError:
+            continue
+        lines.append(raw.decode(errors="replace").split("\0")[:-1])
+    return lines
+
+
+def _wait_for_nvim(t: Tmux) -> list[list[str]]:
+    """The Neovim command lines in `t` once one runs; empty if the command ended first."""
+    deadline = time.monotonic() + NVIM_START_SECONDS
+    while not (lines := _nvim_command_lines(t)):
+        if t.gone():
+            return []
+        if time.monotonic() > deadline:
+            raise AssertionError(f"no Neovim process started. Screen:\n{t.screen()}")
+        time.sleep(0.02)
+    return lines
+
+
+def assert_real_config_start(t: Tmux) -> None:
+    """Fail unless the session's Neovim was started without `--clean`: a real-config test that
+    silently ran factory-default Neovim would prove nothing."""
+    lines = _wait_for_nvim(t)
+    if not lines:
+        raise AssertionError(f"no Neovim process started. Screen:\n{t.screen()}")
+    clean = [line for line in lines if "--clean" in line]
+    if clean:
+        t.close()
+        raise AssertionError(f"a real-config session started Neovim with --clean: {clean}")
+
+
+def assert_clean_start(t: Tmux) -> None:
+    """Stop the session at once and fail if its Neovim runs without `--clean`, that is with the
+    real config, in a test that is not meant to."""
+    real = [line for line in _wait_for_nvim(t) if "--clean" not in line]
+    if real:
+        t.close()
+        raise AssertionError(f"a factory-default session started Neovim without --clean: {real}")
 
 
 @pytest.fixture

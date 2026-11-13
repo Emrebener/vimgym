@@ -17,6 +17,17 @@ def pytest_runtest_setup(item):
         pytest.skip("real-config test; set VIMGYM_REALCONFIG=1 to run it")
 
 
+@pytest.fixture(autouse=True)
+def _safe_by_default(request, tmp_path, monkeypatch):
+    """Every test gets a temporary state dir, and factory-default Neovim unless it is marked
+    `realconfig`; a test that forgets to set either still cannot reach the real ones."""
+    monkeypatch.setenv("VIMGYM_STATE_DIR", str(tmp_path / "default-state"))
+    if request.node.get_closest_marker("realconfig"):
+        monkeypatch.delenv("VIMGYM_NVIM_CLEAN", raising=False)
+    else:
+        monkeypatch.setenv("VIMGYM_NVIM_CLEAN", "1")
+
+
 class CliEnv:
     """A copy of the fixture library, an empty state dir, and a fake `session.run`."""
 
