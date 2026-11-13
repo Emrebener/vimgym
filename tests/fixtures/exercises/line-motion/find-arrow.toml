@@ -1,0 +1,13 @@
+title = "Jump to a character on the line, past non-ASCII text"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "target".'
+cursor = [1, 1]
+start = '''
+aşb → target here
+'''
+land_on = [1, 7, 6]
+
+[[solution]]
+keys = "ft"
+does = "jump forward to the next t on the line"

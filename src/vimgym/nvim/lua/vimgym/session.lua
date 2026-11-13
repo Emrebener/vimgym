@@ -1,10 +1,16 @@
 -- A practice session inside Neovim: runs the exercises in the spec (path in env VIMGYM_SPEC)
 -- back to back, appends each outcome to the journal the moment it happens, then quits.
 local format = require('vimgym.format')
+local isolate = require('vimgym.isolate')
+local strip = require('vimgym.strip')
 
 local M = {}
 
 local STRIP_HEIGHT = 3
+local TOOL_KEYS = { ['<F1>'] = true, ['<F2>'] = true } -- bound to vimgym itself, never counted
+-- outcome word -> its field in S.counts (the strip's view)
+local COUNT_FIELD = { clean = 'clean', long = 'long', ['with solution'] = 'with_solution', dropped = 'dropped' }
+local target_ns = vim.api.nvim_create_namespace('vimgym_target')
 
 local S = {
   spec = nil,
@@ -20,6 +26,8 @@ local S = {
   started_at = nil, -- vim.uv.hrtime() of the first counted key
   active = false, -- an exercise is shown and not yet finished
   last = nil, -- { outcome, keys, seconds } of the previous exercise
+  counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 },
+  land_on = nil, -- move exercises: { line, byte column } of the target's first character
   quitting = false,
 }
 
@@ -73,29 +81,40 @@ local function wipe(buf)
   end
 end
 
+-- A new buffer holding `lines`. Filled with undo off, so `u` cannot take the text away.
+local function new_buffer(lines, filetype)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].undolevels = -1
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].undolevels = -123456 -- back to the global value
+  if filetype then
+    vim.bo[buf].filetype = filetype
+  end
+  return buf
+end
+
+-- Byte column (0-based, for the API) of a 1-based character column; one past the end allowed.
+local function byte_column(text, column)
+  return vim.str_byteindex(text, 'utf-32', column - 1)
+end
+
 local function fix_strip_height()
   if valid_win(S.strip_win) then
     vim.api.nvim_win_set_height(S.strip_win, STRIP_HEIGHT)
   end
 end
 
-local function strip_lines()
-  local ex = S.current
-  local last = ''
-  if S.last then
-    last = string.format(' LAST  %s · %d keys · %.1fs    you: %s', S.last.outcome, #S.last.keys,
-      S.last.seconds, format.typed(S.last.keys))
-  end
-  return {
-    string.format(' %d/%d  %s', S.index, #S.spec.exercises, ex.id),
-    last,
-    string.format(' GOAL  %s   [%s]     :q quit', ex.goal, ex.label),
-  }
-end
-
 local function render_strip()
+  local lines = strip.render({
+    index = S.index,
+    total = #S.spec.exercises,
+    counts = S.counts,
+    last = S.last,
+    label = S.current.label,
+    goal = S.current.goal,
+  })
   vim.bo[S.strip_buf].modifiable = true
-  vim.api.nvim_buf_set_lines(S.strip_buf, 0, -1, false, strip_lines())
+  vim.api.nvim_buf_set_lines(S.strip_buf, 0, -1, false, lines)
   vim.bo[S.strip_buf].modifiable = false
 end
 
@@ -123,11 +142,7 @@ local function show_target(ex)
     wipe(old)
     return
   end
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, ex.target)
-  if ex.filetype then
-    vim.bo[buf].filetype = ex.filetype
-  end
+  local buf = new_buffer(ex.target, ex.filetype)
   vim.bo[buf].modifiable = false
   vim.bo[buf].readonly = true
   if valid_win(S.target_win) then
@@ -158,6 +173,8 @@ local function finish()
     at = os.date('%Y-%m-%dT%H:%M:%S'),
   }
   append_journal(entry)
+  local field = COUNT_FIELD[entry.outcome]
+  S.counts[field] = S.counts[field] + 1
   S.last = entry
   vim.defer_fn(function()
     if S.quitting then
@@ -181,47 +198,84 @@ local function check_goal()
   end
 end
 
+local function check_move()
+  if not S.active or S.current.kind ~= 'move' then
+    return
+  end
+  local cursor = vim.api.nvim_win_get_cursor(S.work_win)
+  if cursor[1] == S.land_on[1] and cursor[2] == S.land_on[2] then
+    finish()
+  end
+end
+
+-- Mark the span to land on and lock the text, so a stray `x` cannot shift it away.
+local function mark_land_on(buf, ex)
+  local line, column, length = ex.land_on[1], ex.land_on[2], ex.land_on[3]
+  local text = ex.start[line]
+  local first = byte_column(text, column)
+  vim.api.nvim_buf_set_extmark(buf, target_ns, line - 1, first, {
+    end_col = byte_column(text, column + length),
+    hl_group = 'VimgymTarget',
+  })
+  vim.bo[buf].modifiable = false
+  S.land_on = { line, first }
+end
+
 load = function(index)
   local ex = S.spec.exercises[index]
   S.index, S.current = index, ex
-  S.keys, S.started_at = {}, nil
+  S.keys, S.started_at, S.land_on = {}, nil, nil
 
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, ex.start)
-  if ex.filetype then
-    vim.bo[buf].filetype = ex.filetype
-  end
+  local buf = new_buffer(ex.start, ex.filetype)
   -- The first time, the work pane still shows the placeholder file from the command line.
   local old = vim.api.nvim_win_get_buf(S.work_win)
   vim.api.nvim_win_set_buf(S.work_win, buf)
   vim.wo[S.work_win].winbar = 'YOUR TEXT' -- window options follow the buffer; set it again
   wipe(old)
   S.work_buf = buf
+  vim.api.nvim_set_current_win(S.work_win)
+  isolate.reset()
 
   local line, column = ex.cursor[1], ex.cursor[2]
-  local byte = math.max(0, vim.fn.byteidx(ex.start[line], column - 1))
-  vim.api.nvim_win_set_cursor(S.work_win, { line, byte })
+  vim.api.nvim_win_set_cursor(S.work_win, { line, byte_column(ex.start[line], column) })
 
   show_target(ex)
   render_strip()
   fix_strip_height()
-  vim.api.nvim_set_current_win(S.work_win)
 
-  vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'TextChangedP' },
-    { buffer = buf, callback = check_goal })
+  if ex.kind == 'move' then
+    mark_land_on(buf, ex)
+    vim.api.nvim_create_autocmd('CursorMoved', { buffer = buf, callback = check_move })
+  else
+    vim.api.nvim_create_autocmd({ 'TextChanged', 'TextChangedI', 'TextChangedP' },
+      { buffer = buf, callback = check_goal })
+  end
   S.active = true
 end
 
--- The second argument of on_key is the key as typed, before mappings.
+-- Whether a typed key counts: not vimgym's own keys, and not an `<Esc>` pressed in normal mode
+-- before any counted key (the habitual Esc after an exercise that ended in insert mode).
+local function is_counted(token, mode)
+  if TOOL_KEYS[token] then
+    return false
+  end
+  return not (token == '<Esc>' and #S.keys == 0 and mode == 'n')
+end
+
+-- The second argument of on_key is the key as typed, before mappings; it is empty for keys fed
+-- by code. Keys during the pause after a finished exercise are not counted.
 -- Never return '' here: that would swallow the key.
 local function on_key(_, typed)
   if not S.active or typed == nil or typed == '' then
     return
   end
-  if S.started_at == nil then
-    S.started_at = vim.uv.hrtime()
+  local mode = vim.api.nvim_get_mode().mode
+  for _, token in ipairs(format.tokens(typed)) do
+    if is_counted(token, mode) then
+      S.started_at = S.started_at or vim.uv.hrtime() -- the timer starts at the first counted key
+      S.keys[#S.keys + 1] = token
+    end
   end
-  vim.list_extend(S.keys, format.tokens(typed))
 end
 
 local function setup()
@@ -229,6 +283,7 @@ local function setup()
   S.work_win = vim.api.nvim_get_current_win()
   open_strip()
 
+  vim.api.nvim_set_hl(0, 'VimgymTarget', { default = true, link = 'IncSearch' })
   local group = vim.api.nvim_create_augroup('vimgym_session', { clear = true })
   vim.api.nvim_create_autocmd({ 'WinNew', 'WinClosed', 'WinResized', 'VimResized' },
     { group = group, callback = function() vim.schedule(fix_strip_height) end })

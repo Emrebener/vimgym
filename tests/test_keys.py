@@ -25,6 +25,8 @@ def test_typed_brackets_special_keys():
     assert keys.typed(toks) == "V4j:s/^/- [Enter]"
     assert keys.typed(["<C-V>", "3", "j", "I", "a", "<Esc>"]) == "[Ctrl-v]3jIa[Esc]"
     assert keys.typed(["a", "<lt>", "<Bar>", "<Bslash>"]) == "a<|\\"
+    # the same case as tests/lua/format_test.lua
+    assert keys.typed(["<lt>", "<Bar>", "<Bslash>", "<Tab>", "<BS>", "ş"]) == "<|\\[Tab][Backspace]ş"
 
 def test_to_bytes():
     assert keys.to_bytes("<C-v>jI- <Esc>") == b"\x16jI- \x1b"
