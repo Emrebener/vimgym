@@ -151,3 +151,14 @@ def test_a_command_during_a_session_loses_none_of_its_results(cli_env, monkeypat
     progress = Store(cli_env.state_dir).load()
     assert all(progress[i].interval == 14 for i in ids)
     assert [e["id"] for e in Store(cli_env.state_dir).read_history()] == ids
+
+
+def test_help_explains_commands_keys_outcomes_and_where_progress_lives(cli_env, capsys):
+    with pytest.raises(SystemExit) as e:
+        cli.main(["--help"])
+    assert e.value.code == 0
+    out = capsys.readouterr().out
+    for word in ("vimgym list", "vimgym restore", "vimgym check", "F1", "F2", ":q",
+                 "clean", "long", "with solution", "dropped", "XDG_STATE_HOME",
+                 "~/.local/state/vimgym", str(cli_env.state_dir)):
+        assert word in out, word

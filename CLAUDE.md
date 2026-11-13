@@ -4,6 +4,10 @@ A personal terminal tool for practising Vim: `vimgym` runs short exercises insid
 Emre's own LazyVim config, counts keys and time, and schedules each exercise by how it went.
 Exercises are plain TOML files; `vimgym check` replays their solutions to keep them honest.
 
+## Install
+
+`uv tool install --editable .` puts `vimgym` on PATH; being editable, repo changes apply at once.
+
 ## Tests
 
 - `uv run pytest` runs the suite. Markers: `e2e` (driven through tmux) and `realconfig` (needs

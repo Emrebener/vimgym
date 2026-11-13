@@ -23,6 +23,26 @@ vimgym [selector ...] [-n COUNT]
        vimgym list
        vimgym restore <id>
        vimgym check [id ...]"""
+_EPILOG = """\
+commands:
+  vimgym list           every exercise by topic, with its state and when it is next due
+  vimgym restore <id>   put a dropped exercise back into rotation
+  vimgym check [id ...] replay the exercises' solutions to confirm they still work
+
+keys in a session:
+  F1   show the solution and start the exercise again (it ends "with solution")
+  F2   drop the exercise for good (undo with vimgym restore) and go on
+  :q   end the session; the exercise in progress is not recorded
+
+outcomes:
+  clean           done in at most 1.5 times the taught keys; back in 14 days the first
+                  time, then after growing gaps
+  long            done, with more keys than that; back in 3 to 14 days
+  with solution   done after F1; back tomorrow
+  dropped         left out with F2 until restored
+
+Progress is saved in $VIMGYM_STATE_DIR, else $XDG_STATE_HOME/vimgym, else ~/.local/state/vimgym
+(here: {state})."""
 
 
 def _count(text: str) -> int:
@@ -54,10 +74,11 @@ def _parser(command: str | None) -> argparse.ArgumentParser:
                             help="exercise ids to check (default: all)")
         return parser
     parser = argparse.ArgumentParser(
-        prog="vimgym", usage=USAGE,
-        description="Practise Vim in real Neovim. With no selector, the exercises that most "
-                    "need refreshing; a topic limits the choice to that topic, an exercise id "
-                    "always runs that exercise.")
+        prog="vimgym", usage=USAGE, formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Practise Vim in real Neovim. With no selector, the exercises that most\n"
+                    "need refreshing; a topic limits the choice to that topic, an exercise id\n"
+                    "always runs that exercise.",
+        epilog=_EPILOG.format(state=paths.state_dir()))
     parser.add_argument("selectors", nargs="*", metavar="selector",
                         help="a topic or an exercise id; mix and repeat freely")
     parser.add_argument("-n", dest="count", type=_count, default=DEFAULT_COUNT,
