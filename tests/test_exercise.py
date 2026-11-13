@@ -161,3 +161,29 @@ def test_invalid_move_files(tmp_path, change, expect):
     with pytest.raises(exercise.ExerciseError) as err:
         exercise.load_exercise(write(tmp_path, change(MOVE)))
     assert expect.lower() in err.value.message.lower()
+
+# `check` replays the keys under the real config, where clearing 'clipboard' does not stop an
+# explicit `"+`: no exercise may name the system clipboard's registers.
+@pytest.mark.parametrize("keys, register", [
+    ('"+yy', '"+'), ('"*p', '"*'), ("@+", "@+"), (":let @*='x'<CR>", "@*"),
+])
+def test_clipboard_registers_are_refused(tmp_path, keys, register):
+    text = BASE.replace('keys = "Ac<Esc>"', f"keys = '''{keys}'''")
+    with pytest.raises(exercise.ExerciseError) as err:
+        exercise.load_exercise(write(tmp_path, text))
+    assert register in err.value.message and "clipboard" in err.value.message
+
+def test_clipboard_register_in_the_alternative_is_refused(tmp_path):
+    text = BASE + "\n[[also]]\nkeys = '\"+yyp'\ndoes = \"b\"\n"
+    with pytest.raises(exercise.ExerciseError, match="clipboard"):
+        exercise.load_exercise(write(tmp_path, text))
+
+def test_clipboard_register_split_over_two_steps_is_refused(tmp_path):
+    text = BASE.replace('keys = "Ac<Esc>"\ndoes = "append c"',
+                        "keys = '\"'\ndoes = \"register\"\n[[solution]]\nkeys = '+yy'\ndoes = \"yank\"")
+    with pytest.raises(exercise.ExerciseError, match="step 1.*clipboard"):
+        exercise.load_exercise(write(tmp_path, text))
+
+def test_other_registers_are_fine(tmp_path):
+    text = BASE.replace('keys = "Ac<Esc>"', "keys = '\"ayy\"ap@a\"0p'")
+    assert exercise.load_exercise(write(tmp_path, text)).solution[0].keys == '"ayy"ap@a"0p'

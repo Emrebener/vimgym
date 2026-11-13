@@ -139,6 +139,7 @@ def _build(path: Path, data: dict) -> Exercise:
         raise _Problem("allows at most one [[also]] step")
     if label != "lazyvim" and _uses_label(solution + also):
         raise _Problem(f"{keys.LABEL} in keys is allowed only on lazyvim exercises")
+    _refuse_clipboard(solution, also)
 
     target = land_on = None
     if kind == "edit":
@@ -234,6 +235,19 @@ def _steps(data: dict, name: str) -> list[Step]:
                 raise _Problem(f"{where}: {part} must be a non-empty string")
         steps.append(Step(keys=table["keys"], does=table["does"]))
     return steps
+
+
+def _refuse_clipboard(solution: list[Step], also: list[Step]) -> None:
+    """`"+`, `"*`, `@+` and `@*` reach the system clipboard even with 'clipboard' empty, and
+    `check` replays the keys in the user's own editor."""
+    for name, steps in (("solution", solution), ("also", also)):
+        tokens = [(number, token) for number, step in enumerate(steps, 1)
+                  for token in keys.tokenize(step.keys)]       # a pair may span two steps
+        for (number, first), (_, second) in zip(tokens, tokens[1:]):
+            if first in ('"', "@") and second in ("+", "*"):
+                raise _Problem(f"[[{name}]] step {number}: {first}{second} is the system "
+                               f"clipboard; exercises must not touch it (use a named "
+                               f"register such as {first}a)")
 
 
 def _uses_label(steps: list[Step]) -> bool:
