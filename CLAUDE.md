@@ -10,6 +10,8 @@ Exercises are plain TOML files; `vimgym check` replays their solutions to keep t
   the real LazyVim config).
 - `realconfig` tests are opt-in: they run only with `VIMGYM_REALCONFIG=1`, because they start
   Emre's own editor (it appends to his Neovim logs and can trigger lazy.nvim's update check).
+- After a plugin update (`:Lazy update`), run `VIMGYM_REALCONFIG=1 uv run pytest -m realconfig`:
+  key counting relies on which-key internals.
 - Tests never touch real data: they set `VIMGYM_STATE_DIR` and `VIMGYM_EXERCISES` to temporary or
   fixture directories (`tests/fixtures/exercises/`).
 

@@ -37,3 +37,7 @@ assert(sol[3]:find('select', 1, true) == sol[5]:find('run it', 1, true))
 local dropped = strip.render({ index = 2, total = 2, counts = { clean = 0, long = 0, with_solution = 0, dropped = 1 },
   last = { id = 'prepend-list', outcome = 'dropped', keys = {}, seconds = 0 }, label = 'core', goal = 'g' })
 assert(dropped[2]:find('dropped prepend-list · undo: vimgym restore prepend-list', 1, true))
+-- a note (the which-key hook failed) gets a line of its own under the goal
+local noted = strip.render({ index = 1, total = 1, counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 },
+  label = 'core', goal = 'g', note = 'key counts may be too high' })
+assert(#noted == 4 and noted[4] == ' NOTE  key counts may be too high')

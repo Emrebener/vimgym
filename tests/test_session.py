@@ -77,3 +77,11 @@ def test_summary_repeats_steps_for_long_and_with_solution():
     assert "SOLUTION   yy   p" in text and "SOLUTION   Ctrl-v   j   I   age=   Esc" in text
     assert "copy the current line" in text and "type the text once" in text
     assert "1 key " not in text and "7 keys" in text
+
+
+def test_summary_shows_the_session_notes_under_the_header():
+    library = load_library(FIXTURES)
+    picked = [library.exercises["duplicate-line"]]
+    note = "key counts may be too high: the which-key hook could not be installed"
+    lines = summary(picked, [_entry("duplicate-line", "clean")], notes=[note]).splitlines()
+    assert lines[0].startswith("1 of 1 done") and lines[1] == f"note: {note}"

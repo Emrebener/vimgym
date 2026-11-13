@@ -37,13 +37,17 @@ local function last_result(last)
 end
 
 -- view = { index, total, counts = { clean, long, with_solution, dropped },
---          last = { id, outcome, keys, seconds } | nil, label, goal }
+--          last = { id, outcome, keys, seconds } | nil, label, goal, note = text | nil }
 function M.render(view)
-  return {
+  local lines = {
     progress(view.index, view.total) .. '    ' .. counts(view.counts) .. '    ' .. KEYS,
     last_result(view.last),
     string.format(' GOAL  %s   [%s]', view.goal, view.label),
   }
+  if view.note then
+    lines[#lines + 1] = ' NOTE  ' .. view.note
+  end
+  return lines
 end
 
 -- The taught solution, shown under the strip after F1: the keys on one line, then one step per

@@ -25,11 +25,14 @@ class SessionFailed(Exception):
     """Neovim refused to run the session, or ended with an error."""
 
 
-def build_spec(exercises: list[Exercise], session_id: str, journal: Path) -> dict:
-    """What the Lua session needs, as JSON-ready data."""
+def build_spec(exercises: list[Exercise], session_id: str, journal: Path,
+               warnings: Path | None = None) -> dict:
+    """What the Lua session needs, as JSON-ready data. The session appends anything the summary
+    must say (one line each) to `warnings`."""
     return {
         "session": session_id,
         "journal": str(journal),
+        "warnings": str(warnings) if warnings else None,
         "pause_ms": PAUSE_MS,
         "setup_timeout_ms": SETUP_TIMEOUT_MS,
         "exercises": [_exercise_spec(ex) for ex in exercises],
@@ -71,11 +74,11 @@ def nvim_command(spec_path: Path, work_file: Path) -> list[str]:
     return command + paths.nvim_start("vimgym.session", "start") + [str(work_file)]
 
 
-def run(exercises: list[Exercise], store: Store) -> list[dict]:
+def run(exercises: list[Exercise], store: Store) -> tuple[list[dict], list[str]]:
     """Run a session in Neovim and wait for it to end.
 
     Returns the journal entries this session wrote, whether still in the journal or already
-    ingested by another command that ran meanwhile. Raises SessionFailed when Neovim refused to
+    ingested by another command that ran meanwhile, and the notes it left for the summary. Raises SessionFailed when Neovim refused to
     start the session (it then quits at once, protected) or exited with an error.
     """
     session_id = f"{datetime.now():%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
@@ -83,8 +86,9 @@ def run(exercises: list[Exercise], store: Store) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="vimgym-") as temp:
         temp = Path(temp)
         spec_path = temp / "spec.json"
-        spec_path.write_text(json.dumps(build_spec(exercises, session_id, store.journal_path)),
-                             encoding="utf-8")
+        warnings = temp / "warnings"
+        spec_path.write_text(json.dumps(build_spec(exercises, session_id, store.journal_path,
+                                                   warnings)), encoding="utf-8")
         # A file argument keeps LazyVim's dashboard from taking the first window. It is not
         # created: Neovim fires no BufReadPre for a missing file, and LazyVim loads
         # persistence.nvim (which saves a session on exit) on BufReadPre.
@@ -99,8 +103,11 @@ def run(exercises: list[Exercise], store: Store) -> list[dict]:
                                 f"{reason[0] if reason else 'no reason given'}")
         if process.returncode != 0:
             raise SessionFailed(f"Neovim exited with status {process.returncode}")
-    return [e for e in store.read_history() + store.read_journal()
-            if e.get("session") == session_id]
+        notes = (warnings.read_text(encoding="utf-8", errors="replace").splitlines()
+                 if warnings.is_file() else [])
+    entries = [e for e in store.read_history() + store.read_journal()
+               if e.get("session") == session_id]
+    return entries, notes
 
 
 # Outcomes arrive as data words (`with_solution`); the summary shows them as words.
@@ -113,14 +120,16 @@ OUTCOME_WORDS = {
 _TEACH = {schedule.LONG, schedule.WITH_SOLUTION}  # outcomes after which the steps are repeated
 
 
-def summary(exercises: list[Exercise], entries: list[dict]) -> str:
-    """What the terminal shows after a session: a header with counts, then one line per exercise,
-    with the taught steps repeated under a long or with-solution result."""
+def summary(exercises: list[Exercise], entries: list[dict], notes: list[str] = ()) -> str:
+    """What the terminal shows after a session: a header with counts and any notes the session
+    left, then one line per exercise, with the taught steps repeated under a long or
+    with-solution result."""
     results = {e["id"]: e for e in entries}
     finished = [results[ex.id] for ex in exercises if ex.id in results]
     counts = ", ".join(f"{sum(e['outcome'] == outcome for e in finished)} {word}"
                        for outcome, word in OUTCOME_WORDS.items())
-    lines = [f"{len(finished)} of {len(exercises)} done: {counts}", ""]
+    lines = [f"{len(finished)} of {len(exercises)} done: {counts}",
+             *(f"note: {note}" for note in notes), ""]
     id_width = max((len(ex.id) for ex in exercises), default=0)
     word_width = max(len(word) for word in OUTCOME_WORDS.values())
     for ex in exercises:

@@ -8,6 +8,7 @@ local strip = require('vimgym.strip')
 local M = {}
 
 local STRIP_LINES = 3 -- strip.render's lines; the solution goes under them after F1
+local WHICH_KEY_WARNING = 'key counts may be too high: the which-key hook could not be installed'
 local FAILED_STATUS = 3 -- paths.FAILED_STATUS
 local TOOL_KEYS = { ['<F1>'] = true, ['<F2>'] = true } -- bound to vimgym itself, never counted
 local target_ns = vim.api.nvim_create_namespace('vimgym_target')
@@ -28,6 +29,9 @@ local S = {
   active = false, -- an exercise is shown and not yet finished
   helped = false, -- F1 was pressed during the current exercise
   strip_lines = STRIP_LINES, -- strip text lines shown; more while a solution is shown
+  base_lines = STRIP_LINES, -- strip.render's lines (one more with a note)
+  which_key_hooked = false,
+  which_key_warning = nil, -- shown in the strip and the summary when the hook failed
   last = nil, -- the journal entry of the previous exercise
   counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 }, -- keyed by outcome
   land_on = nil, -- move exercises: { line, byte column } of the target's first character
@@ -122,7 +126,7 @@ local function fix_strip_height()
   end
 end
 
--- The three strip lines, and the solution under them after F1.
+-- The strip lines, and the solution under them after F1.
 local function render_strip()
   local lines = strip.render({
     index = S.index,
@@ -131,7 +135,9 @@ local function render_strip()
     last = S.last,
     label = S.current.label,
     goal = S.current.goal,
+    note = S.which_key_warning,
   })
+  S.base_lines = #lines
   if S.helped then
     vim.list_extend(lines, strip.solution(S.current))
   end
@@ -228,7 +234,7 @@ local function record(outcome, keys, seconds)
   append_journal(entry)
   S.counts[outcome] = S.counts[outcome] + 1
   S.last = entry
-  S.strip_lines = STRIP_LINES
+  S.strip_lines = S.base_lines
   fix_strip_height()
 end
 
@@ -387,21 +393,35 @@ end
 -- included. The `t` flag makes on_key see them as typed a second time. Wrap execute() to note
 -- what it feeds as typed, so on_key can pass over that copy. which-key itself is left working:
 -- without it a slow `<leader>` or `gc` would time out, unlike in Emre's own editor.
+-- Called at setup and when lazy.nvim loads which-key later. If a which-key update moved
+-- State.execute, keys after its prefixes would be counted twice: say so, in the strip and (through
+-- the spec's `warnings` file) in the summary. After `:Lazy update`, run the realconfig tests.
 local function watch_which_key()
-  if not package.loaded['which-key'] then
+  if S.which_key_hooked or not package.loaded['which-key'] then
     return
   end
   local ok, state = pcall(require, 'which-key.state')
   if not ok or type(state) ~= 'table' or type(state.execute) ~= 'function' then
+    if not S.which_key_warning then
+      S.which_key_warning = WHICH_KEY_WARNING
+      pcall(vim.fn.writefile, { WHICH_KEY_WARNING }, S.spec.warnings or '', 'a')
+      if S.current and S.strip_buf then
+        render_strip()
+        fix_strip_height()
+      end
+    end
     return
   end
+  S.which_key_hooked = true
   local execute = state.execute
   state.execute = function(...)
     local feedkeys = vim.api.nvim_feedkeys
     vim.api.nvim_feedkeys = function(keys, flags, escape_ks)
-      if S.active and flags:find('t', 1, true) then
-        vim.list_extend(S.refed, format.tokens(keys))
-      end
+      pcall(function() -- bookkeeping only: an error here must never stop which-key's own feed
+        if S.active and flags:find('t', 1, true) then
+          vim.list_extend(S.refed, format.tokens(keys))
+        end
+      end)
       return feedkeys(keys, flags, escape_ks)
     end
     local results = { pcall(execute, ...) }
@@ -451,6 +471,11 @@ local function setup()
     { group = group, callback = function() vim.schedule(fix_strip_height) end })
   vim.api.nvim_create_autocmd('QuitPre',
     { group = group, callback = function() vim.schedule(quit) end })
+  vim.api.nvim_create_autocmd('User', { group = group, pattern = 'LazyLoad', callback = function(ev)
+    if ev.data == 'which-key.nvim' then
+      watch_which_key()
+    end
+  end })
   vim.on_key(on_key, vim.api.nvim_create_namespace('vimgym_keys'))
   vim.keymap.set('n', '<Plug>(vimgym-solution)', show_solution)
   vim.keymap.set('n', '<Plug>(vimgym-drop)', drop)
@@ -503,5 +528,8 @@ function M.start()
     vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = after_config })
   end
 end
+
+-- For tests/lua/which_key_test.lua: the key counter's which-key bookkeeping.
+M._test = { state = S, on_key = on_key, watch_which_key = watch_which_key }
 
 return M

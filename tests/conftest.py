@@ -41,7 +41,7 @@ class CliEnv:
     def run(self, exercises, store):
         self.ran = list(exercises)
         self.write_journal(self.entries)
-        return list(self.entries)
+        return list(self.entries), []
 
     def add_file(self, relative: str, text: str) -> None:
         path = self.exercises / relative
