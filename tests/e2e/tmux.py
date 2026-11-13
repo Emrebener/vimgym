@@ -51,6 +51,10 @@ class Tmux:
         """What the pane shows now (still readable after the command exited)."""
         return self._tmux("capture-pane", "-p", "-t", self.name).stdout
 
+    def styled_screen(self) -> str:
+        """Like `screen()`, with the escape sequences for colours and attributes kept."""
+        return self._tmux("capture-pane", "-p", "-e", "-t", self.name).stdout
+
     def output(self) -> str:
         """The pane with its scrollback. Use it after the command exited: tmux scrolls the pane
         one line to print "Pane is dead", so the top line is then gone from `screen()`."""

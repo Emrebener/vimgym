@@ -273,15 +273,20 @@ local function check_move()
   end
 end
 
--- Mark the span to land on and lock the text, so a stray `x` cannot shift it away.
+-- Mark the span to land on and lock the text, so a stray `x` cannot shift it away. An empty line
+-- has no characters to colour, so there the mark is one highlighted blank drawn over the line.
 local function mark_land_on(buf, ex)
   local line, column, length = ex.land_on[1], ex.land_on[2], ex.land_on[3]
   local text = ex.start[line]
   local first = byte_column(text, column)
-  vim.api.nvim_buf_set_extmark(buf, target_ns, line - 1, first, {
-    end_col = byte_column(text, column + length),
-    hl_group = 'VimgymTarget',
-  })
+  local last = byte_column(text, column + length)
+  if last > first then
+    vim.api.nvim_buf_set_extmark(buf, target_ns, line - 1, first,
+      { end_col = last, hl_group = 'VimgymTarget' })
+  else
+    vim.api.nvim_buf_set_extmark(buf, target_ns, line - 1, first,
+      { virt_text = { { ' ', 'VimgymTarget' } }, virt_text_pos = 'overlay' })
+  end
   vim.bo[buf].modifiable = false
   S.land_on = { line, first }
 end

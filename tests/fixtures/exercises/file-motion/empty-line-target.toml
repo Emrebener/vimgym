@@ -1,0 +1,18 @@
+title = "Jump to the end of a paragraph"
+label = "core"
+kind = "move"
+goal = "Put the cursor on the empty line after beta."
+cursor = [1, 1]
+start = '''
+alpha
+beta
+
+gamma
+
+delta
+'''
+land_on = [3, 1, 1]
+
+[[solution]]
+keys = "}"
+does = "jump to the empty line that ends the paragraph"

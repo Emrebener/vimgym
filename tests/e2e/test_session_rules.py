@@ -17,6 +17,18 @@ def test_move_exercise_text_cannot_be_modified(gym):
     assert "def load_config(path):" in screen
     t.type("/tim"); t.send("Enter"); t.wait_gone()
 
+# Lines 3 and 5 of empty-line-target are both empty; only line 3 is the target. The highlight
+# over an empty line has no characters to colour, so it must still draw something there.
+def test_target_on_an_empty_line_is_marked(gym):
+    t = gym.run("empty-line-target")
+    plain = t.wait_for("GOAL").splitlines()
+    styled = t.styled_screen().splitlines()
+    first = next(row for row, line in enumerate(plain) if line.strip() == "alpha")
+    assert plain[first + 2].strip() == plain[first + 4].strip() == ""
+    assert styled[first + 2] != styled[first + 4]
+    t.send("}"); t.wait_gone()
+    assert gym.journal()[0]["outcome"] == "clean"
+
 def test_strip_shows_progress_and_last_result(gym):
     t = gym.run("prepend-list", "age-column")
     assert "1/2" in t.wait_for("GOAL") and "0%" in t.screen()

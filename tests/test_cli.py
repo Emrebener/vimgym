@@ -15,7 +15,7 @@ def entry(id, outcome, keys=("a", "b"), seconds=1.5, at="2026-11-13T10:00:00"):
 
 def test_default_session_size_is_eight_or_fewer(cli_env):
     assert cli.main([]) == 0
-    assert len(cli_env.ran) == 6                    # only six fixtures exist
+    assert len(cli_env.ran) == 7                    # only seven fixtures exist
 
 def test_default_session_size_is_eight(cli_env):
     text = (FIXTURES / "yank-put" / "duplicate-line.toml").read_text()
@@ -115,7 +115,7 @@ def test_progress_for_unknown_ids_is_ignored(cli_env, capsys):
     assert cli.main(["list"]) == 0
     assert cli.main([]) == 0
     assert "ghost" not in capsys.readouterr().out
-    assert len(cli_env.ran) == 6
+    assert len(cli_env.ran) == 7
     assert cli.main(["restore", "ghost"]) == 2
 
 def test_missing_neovim(cli_env, monkeypatch, capsys):
