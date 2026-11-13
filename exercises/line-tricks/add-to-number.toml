@@ -1,0 +1,25 @@
+title = "Add to a number"
+label = "core"
+kind = "edit"
+goal = "Raise max_connections by 5, to 25."
+cursor = [3, 1]
+start = '''
+[pool]
+min_connections = 2
+max_connections = 20
+timeout = 30
+'''
+target = '''
+[pool]
+min_connections = 2
+max_connections = 25
+timeout = 30
+'''
+
+[[solution]]
+keys = "5"
+does = "a count: add 5 instead of 1"
+
+[[solution]]
+keys = "<C-a>"
+does = "Ctrl-a: add to the number under the cursor or, as here, the first number after it on the line"

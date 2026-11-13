@@ -1,0 +1,31 @@
+title = "Delete brackets and what is inside them"
+label = "core"
+kind = "edit"
+goal = "Remove the decorator's argument list, brackets included, so the line reads just @lru_cache."
+cursor = [4, 15]
+start = '''
+from functools import lru_cache
+
+
+@lru_cache(maxsize=128)
+def load_settings(path):
+    with open(path) as f:
+        return f.read()
+'''
+target = '''
+from functools import lru_cache
+
+
+@lru_cache
+def load_settings(path):
+    with open(path) as f:
+        return f.read()
+'''
+
+[[solution]]
+keys = "d"
+does = "delete: it waits to be told what"
+
+[[solution]]
+keys = "a("
+does = "\"a bracket pair\": the round brackets the cursor is in, together with everything between them"

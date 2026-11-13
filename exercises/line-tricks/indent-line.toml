@@ -1,0 +1,25 @@
+title = "Indent a line"
+label = "core"
+kind = "edit"
+goal = "Indent the port line so it lines up with host and workers under server."
+cursor = [3, 1]
+start = '''
+server:
+  host: 0.0.0.0
+port: 8080
+  workers: 4
+logging:
+  level: info
+'''
+target = '''
+server:
+  host: 0.0.0.0
+  port: 8080
+  workers: 4
+logging:
+  level: info
+'''
+
+[[solution]]
+keys = ">>"
+does = "shift the current line one indent level to the right, wherever the cursor is on it (two spaces in LazyVim; plain Vim's default is a tab)"

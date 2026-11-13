@@ -1,0 +1,35 @@
+title = "Change the text inside quotes"
+label = "core"
+kind = "edit"
+goal = 'Replace the placeholder description with "Vim practice in real Neovim".'
+cursor = [3, 21]
+start = '''
+{
+  "name": "vimgym",
+  "description": "A short description",
+  "license": "MIT"
+}
+'''
+target = '''
+{
+  "name": "vimgym",
+  "description": "Vim practice in real Neovim",
+  "license": "MIT"
+}
+'''
+
+[[solution]]
+keys = "c"
+does = "change: delete some text and start typing in its place; it waits to be told what"
+
+[[solution]]
+keys = 'i"'
+does = "\"inside the quotes\": everything between the pair of double quotes the cursor is in, keeping the quotes themselves"
+
+[[solution]]
+keys = "Vim practice in real Neovim"
+does = "type the new description"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"

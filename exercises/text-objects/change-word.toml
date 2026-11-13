@@ -1,0 +1,37 @@
+title = "Change the word under the cursor"
+label = "core"
+kind = "edit"
+goal = 'Change the restart policy from "always" to "unless-stopped".'
+cursor = [4, 16]
+start = '''
+services:
+  web:
+    image: nginx:1.27
+    restart: always
+    ports:
+      - "8080:80"
+'''
+target = '''
+services:
+  web:
+    image: nginx:1.27
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+'''
+
+[[solution]]
+keys = "c"
+does = "change: delete some text and start typing in its place; it waits to be told what"
+
+[[solution]]
+keys = "iw"
+does = "\"inner word\": the whole word under the cursor, wherever in the word the cursor is, without the spaces around it"
+
+[[solution]]
+keys = "unless-stopped"
+does = "type the new word"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"

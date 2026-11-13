@@ -1,0 +1,30 @@
+title = "Delete a paragraph"
+label = "core"
+kind = "edit"
+goal = "Delete the outdated note, so one blank line separates the paragraphs that are left."
+cursor = [6, 10]
+start = '''
+# backup-tool
+
+Copies your home directory to the NAS every night.
+
+Note: the old cron script in ~/bin is still needed
+until version 2 ships, so do not delete it yet.
+
+Run it by hand with: backup-tool --now
+'''
+target = '''
+# backup-tool
+
+Copies your home directory to the NAS every night.
+
+Run it by hand with: backup-tool --now
+'''
+
+[[solution]]
+keys = "d"
+does = "delete: it waits to be told what"
+
+[[solution]]
+keys = "ap"
+does = "\"a paragraph\": all lines of the paragraph the cursor is in, plus the blank line after it"

@@ -1,0 +1,28 @@
+title = "Open a new line above"
+label = "core"
+kind = "edit"
+goal = "Add click==8.1.7 as a new first line, above flask, to keep the list in order."
+cursor = [1, 1]
+start = '''
+flask==3.0.3
+gunicorn==22.0.0
+requests==2.32.3
+'''
+target = '''
+click==8.1.7
+flask==3.0.3
+gunicorn==22.0.0
+requests==2.32.3
+'''
+
+[[solution]]
+keys = "O"
+does = "open a new empty line above the current one and start typing on it"
+
+[[solution]]
+keys = "click==8.1.7"
+does = "type the new line"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"

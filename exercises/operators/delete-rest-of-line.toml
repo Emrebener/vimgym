@@ -1,0 +1,21 @@
+title = "Delete the rest of a line"
+label = "core"
+kind = "edit"
+goal = 'Cut the rsync line off right after "/var/www/", dropping both options at its end.'
+cursor = [3, 47]
+start = '''
+#!/bin/sh
+set -eu
+rsync -av ./site/ deploy@example.org:/var/www/ --dry-run --itemize-changes
+echo "Site deployed."
+'''
+target = '''
+#!/bin/sh
+set -eu
+rsync -av ./site/ deploy@example.org:/var/www/
+echo "Site deployed."
+'''
+
+[[solution]]
+keys = "D"
+does = "delete from the cursor to the end of the line; the cursor sits on the space after /var/www/, so the space and both options go"

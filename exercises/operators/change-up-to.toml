@@ -1,0 +1,31 @@
+title = "Change text up to a character"
+label = "core"
+kind = "edit"
+goal = 'Make the total line use subtotal: it should read "total = round(subtotal + tax, 2)".'
+cursor = [3, 15]
+start = '''
+subtotal = price * quantity
+tax = subtotal * 0.2
+total = round(price * quantity + tax, 2)
+'''
+target = '''
+subtotal = price * quantity
+tax = subtotal * 0.2
+total = round(subtotal + tax, 2)
+'''
+
+[[solution]]
+keys = "c"
+does = "change: delete some text and start typing in its place; it waits for a motion that says how much"
+
+[[solution]]
+keys = "t,"
+does = "the motion: up to the next comma on the line but not including it, so everything from the cursor to just before \", 2\" goes"
+
+[[solution]]
+keys = "subtotal + tax"
+does = "type the new text where the old one was"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"

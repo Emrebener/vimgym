@@ -1,0 +1,22 @@
+title = "Join two lines"
+label = "core"
+kind = "edit"
+goal = "Put the first list item, which is wrapped over two lines, back on one line."
+cursor = [3, 1]
+start = '''
+## Setup
+
+- Install the package with pip and then
+  run the setup command once
+- Restart the shell
+'''
+target = '''
+## Setup
+
+- Install the package with pip and then run the setup command once
+- Restart the shell
+'''
+
+[[solution]]
+keys = "J"
+does = "join the line below onto this one: its leading spaces are dropped and one space goes between the two"

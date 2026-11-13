@@ -1,0 +1,25 @@
+title = "Delete a word"
+label = "core"
+kind = "edit"
+goal = 'Remove the doubled "the" so the sentence reads correctly.'
+cursor = [3, 16]
+start = '''
+# Deploy notes
+
+Always run the the migrations before restarting the app.
+Keep a backup of the database for a week.
+'''
+target = '''
+# Deploy notes
+
+Always run the migrations before restarting the app.
+Keep a backup of the database for a week.
+'''
+
+[[solution]]
+keys = "d"
+does = "delete: on its own it does nothing yet, it waits for a motion that says how far to delete"
+
+[[solution]]
+keys = "w"
+does = "the motion: up to the start of the next word, so the word under the cursor and the space after it go"

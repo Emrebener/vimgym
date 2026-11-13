@@ -3,4 +3,7 @@ order = [
     "words-forward", "words-back", "big-words",
     "goto-line", "last-line", "next-paragraph", "matching-bracket", "search-word",
     "word-under-cursor",
+    "delete-word", "change-up-to", "delete-rest-of-line", "change-rest-of-line",
+    "change-word", "change-in-quotes", "delete-with-parens", "delete-paragraph", "change-in-tag",
+    "join-lines", "indent-line", "open-below", "open-above", "add-to-number",
 ]

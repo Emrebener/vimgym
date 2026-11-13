@@ -1,0 +1,43 @@
+title = "Change the text inside an HTML tag"
+label = "core"
+kind = "edit"
+goal = 'Change the page title to "Practice log".'
+cursor = [4, 21]
+start = '''
+<!doctype html>
+<html>
+  <head>
+    <title>Untitled document</title>
+  </head>
+  <body>
+    <h1>Practice log</h1>
+  </body>
+</html>
+'''
+target = '''
+<!doctype html>
+<html>
+  <head>
+    <title>Practice log</title>
+  </head>
+  <body>
+    <h1>Practice log</h1>
+  </body>
+</html>
+'''
+
+[[solution]]
+keys = "c"
+does = "change: delete some text and start typing in its place; it waits to be told what"
+
+[[solution]]
+keys = "it"
+does = "\"inside the tag\": everything between the opening and the closing tag the cursor is in, keeping the tags themselves"
+
+[[solution]]
+keys = "Practice log"
+does = "type the new title"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"
