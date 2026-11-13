@@ -416,3 +416,21 @@ def test_unencodable_key_fails_one_exercise_not_the_check(tmp_path, monkeypatch)
     results = {r.id: r for r in check.run(library, [])}
     assert results["good"].ok
     assert not results["bad"].ok and "<Del>" in results["bad"].messages[0]
+
+def test_neovim_replay_skips_lazyvims_news_check(tmp_path, clean_nvim, monkeypatch):
+    log = tmp_path / "news.log"
+    script = tmp_path / "news.lua"
+    script.write_text(f"""
+package.loaded['lazy'] = {{}}
+package.loaded['lazyvim.util'] = {{}}
+package.loaded['lazyvim.util.news'] = {{ setup = function()
+  local f = assert(io.open({json.dumps(str(log))}, 'a')); f:write('news\\n'); f:close() end }}
+vim.api.nvim_create_autocmd('User', {{ pattern = 'VeryLazy',
+  callback = function() require('lazyvim.util.news').setup() end }})
+""", encoding="utf-8")
+    original = check.nvim_command
+    monkeypatch.setattr(check, "nvim_command",
+                        lambda work: ["nvim", "--cmd", f"luafile {script}", *original(work)[1:]])
+    assert "--clean" in check.nvim_command(tmp_path / "w")
+    check.replay_nvim([one(make(tmp_path, "dup"))])
+    assert not log.exists()

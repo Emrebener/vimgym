@@ -14,6 +14,20 @@ function M.apply()
   end
 end
 
+-- LazyVim's news check runs at VeryLazy: when NEWS.md changed it records that in
+-- ~/.config/nvim/lazyvim.json and opens the news in a float. Call this before VeryLazy (from
+-- Neovim's start command): vimgym's Neovim must not write the user's config nor use up his
+-- "what's new" notice. Under factory-default Neovim there is no LazyVim, and nothing to do.
+function M.skip_news()
+  if package.loaded['lazyvim.util'] == nil then
+    return
+  end
+  local ok, news = pcall(require, 'lazyvim.util.news')
+  if ok and type(news) == 'table' then
+    news.setup = function() end -- LazyVim.news is this same table
+  end
+end
+
 -- What is not protected, or nil when everything is.
 function M.problem()
   if vim.o.clipboard ~= '' then

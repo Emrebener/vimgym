@@ -40,6 +40,7 @@ def test_protections_are_in_place(real_gym, tmp_path):
         clipboard = vim.o.clipboard,
         persistence = package.loaded['persistence'] ~= nil and package.loaded['persistence']._active,
         showtabline = vim.o.showtabline,
+        news_skipped = debug.getinfo(LazyVim.news.setup, 'S').source:find('vimgym/protect.lua', 1, true) ~= nil,
         named_normal = #vim.tbl_filter(function(b)
           return vim.bo[b].buftype == '' and vim.api.nvim_buf_get_name(b) ~= '' end,
           vim.api.nvim_list_bufs()),
@@ -48,6 +49,7 @@ def test_protections_are_in_place(real_gym, tmp_path):
         "very_lazy": True, "flash": True,       # the real config is fully loaded
         "clipboard_provider": True,             # so a leaked yank would reach the clipboard
         "clipboard": "", "persistence": False, "showtabline": 0,
+        "news_skipped": True,                   # LazyVim's news check cannot write lazyvim.json
         "named_normal": 0, "listed": 0,
     }
     t.send(":", "q", "Enter"); t.wait_gone()

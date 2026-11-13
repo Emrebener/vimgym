@@ -171,6 +171,7 @@ local function after_enter()
 end
 
 function M.run()
+  protect.skip_news()
   if vim.v.vim_did_enter == 1 then
     guarded(after_enter)()
   else

@@ -455,13 +455,32 @@ local function stay_in_work_pane()
   end
 end
 
+-- The work pane is the window showing the placeholder file from the command line, not whatever
+-- window is current: a float opened at start (a plugin's notice) may have taken focus. Any such
+-- float is closed, so nothing covers the exercise.
+local function find_work_win()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_get_config(win).relative ~= '' then
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+  end
+  local placeholder = vim.fn.fnamemodify(vim.fn.argv(0), ':p')
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)) == placeholder then
+      return win
+    end
+  end
+  return vim.api.nvim_get_current_win()
+end
+
 local function setup()
   S.set_up = true
   if not protect() then
     return
   end
   watch_which_key()
-  S.work_win = vim.api.nvim_get_current_win()
+  S.work_win = find_work_win()
+  vim.api.nvim_set_current_win(S.work_win)
   open_strip()
 
   vim.api.nvim_set_hl(0, 'VimgymTarget', { default = true, link = 'IncSearch' })
@@ -511,6 +530,7 @@ end
 -- `setup_timeout_ms` (VeryLazy never came), the session ends instead of leaving the user in an
 -- unprotected editor.
 function M.start()
+  protection.skip_news()
   local ok, spec = pcall(read_spec)
   if not ok then
     return fail(tostring(spec))
