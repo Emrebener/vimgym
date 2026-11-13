@@ -78,13 +78,13 @@ def test_no_search_pattern_is_left_for_the_next_exercise(gym):
     assert work_cursor(screen) == "1,1" and "Pattern not found: tim" not in screen
 
 def test_next_exercise_starts_in_normal_mode(gym):
-    t = gym.run("duplicate-line", "duplicate-line")
+    t = gym.run("duplicate-line", "prepend-list")
     t.wait_for("GOAL")
     t.send("o"); t.type("one")               # finishes while still in insert mode
     t.wait_for("2/2")
-    t.send("y", "y", "p")
+    t.send("V", "j", ":"); t.type("s/^/- /"); t.send("Enter")
     t.wait_gone()
-    assert gym.journal()[1]["keys"] == ["y", "y", "p"]
+    assert gym.journal()[1]["keys"] == ["V", "j", ":", "s", "/", "^", "/", "-", "<Space>", "/", "<CR>"]
 
 def test_narrow_terminal_stays_usable(gym):
     t = gym.run("prepend-list", width=60, height=24)

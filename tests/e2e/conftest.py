@@ -32,7 +32,7 @@ class Gym:
         }
         if self.clean:
             env["VIMGYM_NVIM_CLEAN"] = "1"
-        command = shlex.join([sys.executable, "-m", "vimgym.session_dev", *args])
+        command = shlex.join([sys.executable, "-m", "vimgym", *args])
         t = Tmux()
         self._started.append(t)
         t.start(command, env, width=width, height=height)
@@ -42,6 +42,10 @@ class Gym:
         """Every recorded entry: history first (ingested), then the journal."""
         store = Store(self.state_dir)
         return store.read_history() + store.read_journal()
+
+    def progress(self) -> dict:
+        """The saved progress, by exercise id."""
+        return Store(self.state_dir).load()
 
     def close(self) -> None:
         for t in self._started:

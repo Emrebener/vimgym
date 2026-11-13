@@ -52,11 +52,11 @@ def test_f2_on_the_last_exercise_ends_the_session(gym):
         ("duplicate-line", "dropped", [], 0)]
 
 def test_f1_in_the_pause_does_nothing(gym):
-    t = gym.run("duplicate-line", "duplicate-line")
+    t = gym.run("duplicate-line", "prepend-list")   # a repeated id would run only once
     t.wait_for("GOAL")
     t.send("y", "y", "p", "F1")                      # F1 lands in the pause after the exercise
     screen = t.wait_for("2/2")
     assert "SOLUTION" not in screen and "help.txt" not in screen
-    t.send("y", "y", "p")
+    t.send("V", "j", ":"); t.type("s/^/- /"); t.send("Enter")
     t.wait_gone()
     assert [e["outcome"] for e in gym.journal()] == ["clean", "clean"]

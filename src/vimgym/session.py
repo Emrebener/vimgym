@@ -8,11 +8,12 @@ import json
 import os
 import subprocess
 import tempfile
+import unicodedata
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-from vimgym import keys, paths
+from vimgym import keys, paths, schedule
 from vimgym.exercise import Exercise
 from vimgym.state import Store
 
@@ -29,8 +30,17 @@ def build_spec(exercises: list[Exercise], session_id: str, journal: Path) -> dic
     }
 
 
+def _steps(ex: Exercise) -> list[dict]:
+    """The taught solution as steps, keys in words."""
+    return [{"keys": keys.words(step.keys), "does": step.does} for step in ex.solution]
+
+
+def _solution_line(steps: list[dict]) -> str:
+    return "   ".join(step["keys"] for step in steps)
+
+
 def _exercise_spec(ex: Exercise) -> dict:
-    steps = [{"keys": keys.words(step.keys), "does": step.does} for step in ex.solution]
+    steps = _steps(ex)
     return {
         "id": ex.id,
         "label": ex.label,
@@ -43,7 +53,7 @@ def _exercise_spec(ex: Exercise) -> dict:
         "filetype": ex.filetype,
         "clean_limit": ex.clean_limit,
         "steps": steps,
-        "solution_line": "   ".join(step["keys"] for step in steps),
+        "solution_line": _solution_line(steps),
     }
 
 
@@ -77,3 +87,58 @@ def run(exercises: list[Exercise], store: Store) -> list[dict]:
         subprocess.run(nvim_command(spec_path, work_file), cwd=temp,
                        env={**os.environ, "VIMGYM_SPEC": str(spec_path)})
     return [e for e in store.read_journal() if e.get("session") == session_id]
+
+
+# Outcomes arrive as data words (`with_solution`); the summary shows them as words.
+OUTCOME_WORDS = {
+    schedule.CLEAN: "clean",
+    schedule.LONG: "long",
+    schedule.WITH_SOLUTION: "with solution",
+    schedule.DROPPED: "dropped",
+}
+_TEACH = {schedule.LONG, schedule.WITH_SOLUTION}  # outcomes after which the steps are repeated
+
+
+def summary(exercises: list[Exercise], entries: list[dict]) -> str:
+    """What the terminal shows after a session: a header with counts, then one line per exercise,
+    with the taught steps repeated under a long or with-solution result."""
+    results = {e["id"]: e for e in entries}
+    finished = [results[ex.id] for ex in exercises if ex.id in results]
+    counts = ", ".join(f"{sum(e['outcome'] == outcome for e in finished)} {word}"
+                       for outcome, word in OUTCOME_WORDS.items())
+    lines = [f"{len(finished)} of {len(exercises)} done: {counts}", ""]
+    id_width = max((len(ex.id) for ex in exercises), default=0)
+    word_width = max(len(word) for word in OUTCOME_WORDS.values())
+    for ex in exercises:
+        entry = results.get(ex.id)
+        name = f"  {ex.id.ljust(id_width)}   "
+        if entry is None:
+            lines.append(name + "not finished")
+        elif entry["outcome"] == schedule.DROPPED:
+            lines.append(name + f"{'dropped'.ljust(word_width)}   undo: vimgym restore {ex.id}")
+        else:
+            n = len(entry["keys"])
+            count = f"{n} {'key' if n == 1 else 'keys'}"
+            lines.append(name + f"{OUTCOME_WORDS[entry['outcome']].ljust(word_width)}   "
+                         f"{count:>8}   {entry['seconds']:5.1f}s   "
+                         f"you: {keys.typed(entry['keys'])}")
+            if entry["outcome"] in _TEACH:
+                lines += [*_solution_block(ex, "      "), ""]
+    return "\n".join(lines).rstrip("\n")
+
+
+def _solution_block(ex: Exercise, indent: str) -> list[str]:
+    """The taught solution laid out like the in-editor one (`strip.solution` in Lua)."""
+    steps = _steps(ex)
+    width = max(_width(step["keys"]) for step in steps)
+    lines = [f"{indent}SOLUTION   {_solution_line(steps)}", ""]
+    for step in steps:
+        pad = " " * (width - _width(step["keys"]) + 4)
+        lines.append(f"{indent}  {step['keys']}{pad}{step['does']}")
+    return lines
+
+
+def _width(text: str) -> int:
+    """Terminal cells the text takes: wide characters take two, combining marks none."""
+    return sum(0 if unicodedata.combining(c) else
+               2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)

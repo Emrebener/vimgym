@@ -1,5 +1,3 @@
-import json
-
 import pytest
 pytestmark = pytest.mark.e2e
 
@@ -51,16 +49,12 @@ def test_next_exercise_keeps_both_pane_titles(gym):
     assert "YOUR TEXT" in screen and "TARGET" in screen
 
 def test_entry_after_a_cut_off_line_starts_on_a_new_line(gym):
-    journal = gym.state_dir / "journal.jsonl"
-    journal.parent.mkdir(parents=True)
-    journal.write_text('{"session": "old", "id": "cut-off"')     # an earlier write was cut off
     t = gym.run("duplicate-line")
-    t.wait_for("GOAL")
+    t.wait_for("GOAL")                       # vimgym has ingested the journal it started with
+    journal = gym.state_dir / "journal.jsonl"
+    journal.write_text('{"session": "old", "id": "cut-off"')     # an earlier write was cut off
     t.send("y", "y", "p")
     t.wait_gone()
-    text = journal.read_text()
-    assert text.endswith("\n")
-    lines = text.splitlines()
-    assert lines[0] == '{"session": "old", "id": "cut-off"'
-    assert json.loads(lines[1])["id"] == "duplicate-line"
+    # Glued to the cut-off line, the new entry would be unreadable and lost.
     assert [e["id"] for e in gym.journal()] == ["duplicate-line"]
+    assert t.output().count("skipped 1 unreadable line") == 1

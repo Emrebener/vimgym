@@ -51,6 +51,11 @@ class Tmux:
         """What the pane shows now (still readable after the command exited)."""
         return self._tmux("capture-pane", "-p", "-t", self.name).stdout
 
+    def output(self) -> str:
+        """The pane with its scrollback. Use it after the command exited: tmux scrolls the pane
+        one line to print "Pane is dead", so the top line is then gone from `screen()`."""
+        return self._tmux("capture-pane", "-p", "-S", "-", "-t", self.name).stdout
+
     def wait_for(self, text: str, timeout: float = 10) -> str:
         """Wait until `text` is on screen; return the screen."""
         deadline = time.monotonic() + timeout
