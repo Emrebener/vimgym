@@ -18,6 +18,11 @@ from vimgym.exercise import Exercise
 from vimgym.state import Store
 
 PAUSE_MS = 400
+SETUP_TIMEOUT_MS = 15000   # from Neovim's start command to vimgym's setup, before giving up
+
+
+class SessionFailed(Exception):
+    """Neovim refused to run the session, or ended with an error."""
 
 
 def build_spec(exercises: list[Exercise], session_id: str, journal: Path) -> dict:
@@ -26,6 +31,7 @@ def build_spec(exercises: list[Exercise], session_id: str, journal: Path) -> dic
         "session": session_id,
         "journal": str(journal),
         "pause_ms": PAUSE_MS,
+        "setup_timeout_ms": SETUP_TIMEOUT_MS,
         "exercises": [_exercise_spec(ex) for ex in exercises],
     }
 
@@ -62,18 +68,15 @@ def nvim_command(spec_path: Path, work_file: Path) -> list[str]:
     command = ["nvim", "-n", "-i", "NONE"]
     if os.environ.get("VIMGYM_NVIM_CLEAN") == "1":
         command.append("--clean")
-    # After the config (`-c`, not `--cmd`): lazy.nvim resets 'runtimepath' while it starts.
-    command += ["-c", f"set rtp^={paths.nvim_runtime()}",
-                "-c", "lua require('vimgym.session').start()",
-                str(work_file)]
-    return command
+    return command + paths.nvim_start("vimgym.session", "start") + [str(work_file)]
 
 
 def run(exercises: list[Exercise], store: Store) -> list[dict]:
     """Run a session in Neovim and wait for it to end.
 
     Returns the journal entries this session wrote, whether still in the journal or already
-    ingested by another command that ran meanwhile.
+    ingested by another command that ran meanwhile. Raises SessionFailed when Neovim refused to
+    start the session (it then quits at once, protected) or exited with an error.
     """
     session_id = f"{datetime.now():%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
     store.directory.mkdir(parents=True, exist_ok=True)
@@ -82,11 +85,20 @@ def run(exercises: list[Exercise], store: Store) -> list[dict]:
         spec_path = temp / "spec.json"
         spec_path.write_text(json.dumps(build_spec(exercises, session_id, store.journal_path)),
                              encoding="utf-8")
-        # A file argument keeps LazyVim's dashboard from taking the first window.
+        # A file argument keeps LazyVim's dashboard from taking the first window. It is not
+        # created: Neovim fires no BufReadPre for a missing file, and LazyVim loads
+        # persistence.nvim (which saves a session on exit) on BufReadPre.
         work_file = temp / "vimgym.txt"
-        work_file.touch()
-        subprocess.run(nvim_command(spec_path, work_file), cwd=temp,
-                       env={**os.environ, "VIMGYM_SPEC": str(spec_path)})
+        failure = temp / "failure"
+        process = subprocess.run(nvim_command(spec_path, work_file), cwd=temp,
+                                 env={**os.environ, "VIMGYM_SPEC": str(spec_path),
+                                      "VIMGYM_FAILURE": str(failure)})
+        if failure.is_file():
+            reason = failure.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+            raise SessionFailed(f"the session did not start: "
+                                f"{reason[0] if reason else 'no reason given'}")
+        if process.returncode != 0:
+            raise SessionFailed(f"Neovim exited with status {process.returncode}")
     return [e for e in store.read_history() + store.read_journal()
             if e.get("session") == session_id]
 

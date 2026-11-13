@@ -103,7 +103,13 @@ def main(argv: list[str] | None = None, *, today: date | None = None,
     if shutil.which("nvim") is None:
         print("vimgym: Neovim (nvim) is not on PATH; install it to practise", file=sys.stderr)
         return 1
-    entries = session.run(chosen, store)
+    try:
+        entries = session.run(chosen, store)
+    except session.SessionFailed as error:
+        print(f"vimgym: {error}", file=sys.stderr)
+        _ingest(store, store.load(), library)     # anything it finished before the error
+        _print_warnings(store, shown)
+        return 1
     print(session.summary(chosen, entries))
     # Read again: another command may have ingested and saved while the session ran.
     _ingest(store, store.load(), library)

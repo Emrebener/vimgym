@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from vimgym import check, cli
+import nvim_fakes
+from vimgym import check, cli, paths
 from vimgym.exercise import Library, Step, load_exercise, load_library
 
 FIXTURES = Path(__file__).parent / "fixtures" / "exercises"
@@ -309,7 +310,8 @@ vim.g.clipboard = { name = 'fake', copy = { ['+'] = copy, ['*'] = copy },
   paste = { ['+'] = paste, ['*'] = paste } }
 vim.on_key(function(key) if key ~= '' then note('key ' .. vim.fn.keytrans(key)) end end)
 local mode = os.getenv('VIMGYM_TEST_PERSISTENCE')
-package.preload['persistence'] = function()
+-- Loaded already, as by the config: vimgym itself never loads persistence.nvim.
+package.loaded['persistence'] = (function()
   local M = { _active = true }
   function M.active() return M._active end
   function M.stop()
@@ -318,7 +320,7 @@ package.preload['persistence'] = function()
     if mode == 'clipboard' then vim.o.clipboard = 'unnamedplus' end   -- and puts it back
   end
   return M
-end
+end)()
 """
 
 @pytest.fixture
@@ -353,6 +355,22 @@ def test_neovim_replay_refuses_to_feed_keys_when_unprotected(tmp_path, fake_pers
     assert log.read_text() == ""                          # not one key, no clipboard write
     (r,) = check.run(make(tmp_path / "again", "dup"), [])
     assert not r.ok and problem in r.messages[0] and log.read_text() == ""
+
+def test_neovim_replay_that_cannot_load_vimgym_fails_at_once(tmp_path, clean_nvim, monkeypatch):
+    monkeypatch.setattr(paths, "nvim_runtime", lambda: tmp_path / "nothing-here")
+    assert "--clean" in check.nvim_command(tmp_path / "w")
+    with pytest.raises(check.ReplayError, match="did not start.*vimgym.replay"):
+        check.replay_nvim([one(make(tmp_path, "dup"))])
+
+# LazyVim loads persistence.nvim on BufReadPre; the replay's placeholder file does not exist.
+def test_neovim_replay_does_not_load_a_session_saver(tmp_path, clean_nvim, monkeypatch):
+    script, log = nvim_fakes.persistence(tmp_path, "cooperative", load_on="BufReadPre")
+    original = check.nvim_command
+    monkeypatch.setattr(check, "nvim_command",
+                        lambda work: ["nvim", "--cmd", f"luafile {script}", *original(work)[1:]])
+    assert "--clean" in check.nvim_command(tmp_path / "w")
+    assert check.replay_nvim([one(make(tmp_path, "dup"))])["results"]["dup"]["solution"]
+    assert "loaded" not in log.read_text().split()
 
 def test_neovim_replay_timeout_fails_everything(tmp_path, monkeypatch):
     monkeypatch.setattr(check, "nvim_command", lambda work: ["sleep", "30"])

@@ -5,9 +5,13 @@ local M = {}
 
 function M.apply()
   vim.o.clipboard = '' -- yanks and deletes stay out of the system clipboard
-  -- persistence.nvim saves a session for the working directory on exit; it is not there under
-  -- `--clean`, hence the pcall. Under lazy.nvim the require loads it first if it is not loaded.
-  pcall(function() require('persistence').stop() end)
+  -- persistence.nvim saves a session for the working directory on exit. LazyVim loads it on
+  -- BufReadPre, which vimgym's placeholder file (it does not exist) never fires; never load it
+  -- here, only stop it if something else did.
+  local persistence = package.loaded['persistence']
+  if type(persistence) == 'table' then
+    pcall(persistence.stop)
+  end
 end
 
 -- What is not protected, or nil when everything is.
@@ -15,8 +19,8 @@ function M.problem()
   if vim.o.clipboard ~= '' then
     return "clipboard is '" .. vim.o.clipboard .. "', not empty"
   end
-  local found, persistence = pcall(require, 'persistence')
-  if found and type(persistence) == 'table' then
+  local persistence = package.loaded['persistence'] -- not loaded is fine: it saves nothing
+  if type(persistence) == 'table' then
     local active = persistence._active
     if type(persistence.active) == 'function' then
       active = persistence.active()

@@ -38,7 +38,7 @@ def test_protections_are_in_place(real_gym, tmp_path):
         flash = package.loaded['flash'] ~= nil,
         clipboard_provider = vim.fn.has('clipboard') == 1,
         clipboard = vim.o.clipboard,
-        persistence = require('persistence')._active,
+        persistence = package.loaded['persistence'] ~= nil and package.loaded['persistence']._active,
         showtabline = vim.o.showtabline,
         named_normal = #vim.tbl_filter(function(b)
           return vim.bo[b].buftype == '' and vim.api.nvim_buf_get_name(b) ~= '' end,
@@ -135,4 +135,37 @@ def test_no_language_server_in_an_exercise_with_a_filetype(real_gym, tmp_path):
           clients = #vim.lsp.get_clients({ bufnr = 0 }), diagnostics = #vim.diagnostic.get(0) }
       end)()""".replace("\n", " "), timeout=25)
     assert state == {"filetype": "sh", "control": ["bashls"], "clients": 0, "diagnostics": 0}
+    t.send(":", "q", "Enter"); t.wait_gone()
+
+def sessions_listing():
+    sessions = Path.home() / ".local" / "state" / "nvim" / "sessions"
+    return sorted((p.name, p.stat().st_mtime_ns) for p in sessions.iterdir()) \
+        if sessions.is_dir() else []
+
+# Killed while the real config starts (closing the terminal). Neovim's state directory is a
+# temporary one here, so even a failing run cannot write into the real one; nothing may appear in
+# either. The placeholder file does not exist, so LazyVim never loads persistence.nvim (it waits
+# for BufReadPre), and the exit guard stops it should anything else load it.
+@pytest.mark.parametrize("delay", [0.0, 0.05, 0.1, 0.3, 1.0])
+def test_a_session_killed_during_start_saves_no_session(real_gym, tmp_path, delay):
+    real_before = sessions_listing()
+    real_gym.state_home = tmp_path / "xdg-state"
+    t = real_gym.run("duplicate-line")                  # returns once Neovim runs
+    time.sleep(delay)
+    t.close()
+    real_gym.wait_for_nvim_exit(10)                     # a stuck server is killed in teardown
+    saved = real_gym.state_home / "nvim" / "sessions"
+    assert not saved.exists() or list(saved.iterdir()) == []
+    assert sessions_listing() == real_before
+
+def test_a_session_shows_the_exercise_and_never_loads_the_session_saver(real_gym, tmp_path):
+    t = real_gym.run("duplicate-line")
+    screen = t.wait_for("GOAL", timeout=20)
+    assert "YOUR TEXT" in screen and "one" in screen
+    state = probe(t, tmp_path / "probe.json", """{
+        persistence = package.loaded['persistence'] == nil,
+        dashboards = #vim.tbl_filter(function(w)
+          return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == 'snacks_dashboard' end,
+          vim.api.nvim_list_wins()) }""".replace("\n", " "))
+    assert state == {"persistence": True, "dashboards": 0}
     t.send(":", "q", "Enter"); t.wait_gone()

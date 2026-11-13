@@ -8,6 +8,7 @@ local strip = require('vimgym.strip')
 local M = {}
 
 local STRIP_HEIGHT = 3
+local FAILED_STATUS = 3 -- paths.FAILED_STATUS
 local TOOL_KEYS = { ['<F1>'] = true, ['<F2>'] = true } -- bound to vimgym itself, never counted
 local target_ns = vim.api.nvim_create_namespace('vimgym_target')
 
@@ -31,6 +32,7 @@ local S = {
   counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 }, -- keyed by outcome
   land_on = nil, -- move exercises: { line, byte column } of the target's first character
   quitting = false,
+  set_up = false, -- setup() has started; the watchdog in M.start() checks it
 }
 
 local function read_spec()
@@ -68,6 +70,20 @@ local function quit()
   S.quitting = true
   S.active = false
   vim.cmd('qall!')
+end
+
+-- Refuse to run: say why in $VIMGYM_FAILURE (session.py reports it), make sure the session saver
+-- is stopped, wipe every buffer so it would find nothing to save anyway, and exit non-zero.
+local function fail(reason)
+  if S.quitting then
+    return
+  end
+  S.quitting = true
+  S.active = false
+  pcall(vim.fn.writefile, vim.split(reason, '\n'), vim.env.VIMGYM_FAILURE or '')
+  pcall(protection.apply)
+  vim.cmd('silent! %bwipeout!')
+  vim.cmd('cquit ' .. FAILED_STATUS)
 end
 
 local function valid_win(win)
@@ -386,10 +402,17 @@ local function watch_which_key()
   end
 end
 
--- Runs after LazyVim's VeryLazy, which would otherwise restore `clipboard`.
+-- Runs after LazyVim's VeryLazy, which would otherwise restore `clipboard`. Returns false, having
+-- ended the session, when the editor could not be protected.
 local function protect()
   protection.apply()
+  local problem = protection.problem()
+  if problem then
+    fail('the editor could not be protected: ' .. problem)
+    return false
+  end
   vim.o.showtabline = 0 -- bufferline's tab line; there are no listed buffers to show anyway
+  return true
 end
 
 -- The strip or the target pane was entered (`<C-w>k`, a mouse click): back to the work pane at
@@ -402,9 +425,11 @@ local function stay_in_work_pane()
 end
 
 local function setup()
-  protect()
+  S.set_up = true
+  if not protect() then
+    return
+  end
   watch_which_key()
-  S.spec = read_spec()
   S.work_win = vim.api.nvim_get_current_win()
   open_strip()
 
@@ -427,18 +452,40 @@ local function setup()
   end
 end
 
+-- An error in setup ends the session the safe way instead of leaving a half-made one.
+local function guarded_setup()
+  local ok, err = xpcall(setup, debug.traceback)
+  if not ok then
+    fail('the session could not be set up: ' .. tostring(err))
+  end
+end
+
 -- Under lazy.nvim, wait until it has fired `User VeryLazy`: LazyVim's keymaps and plugins are
 -- in place then, and it has restored `clipboard`, which protect() must clear after that.
 local function after_config()
   if package.loaded['lazy'] and not vim.g.did_very_lazy then
     vim.api.nvim_create_autocmd('User', { pattern = 'VeryLazy', once = true,
-      callback = function() vim.schedule(setup) end })
+      callback = function() vim.schedule(guarded_setup) end })
   else
-    vim.schedule(setup)
+    vim.schedule(guarded_setup)
   end
 end
 
+-- Called from Neovim's start command (paths.nvim_start). If setup has not run within the spec's
+-- `setup_timeout_ms` (VeryLazy never came), the session ends instead of leaving the user in an
+-- unprotected editor.
 function M.start()
+  local ok, spec = pcall(read_spec)
+  if not ok then
+    return fail(tostring(spec))
+  end
+  S.spec = spec
+  vim.defer_fn(function()
+    if not S.set_up then
+      fail(string.format('vimgym did not start: its setup did not run within %d ms',
+        S.spec.setup_timeout_ms))
+    end
+  end, S.spec.setup_timeout_ms)
   if vim.v.vim_did_enter == 1 then
     after_config()
   else

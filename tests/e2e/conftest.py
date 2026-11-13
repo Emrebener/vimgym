@@ -1,6 +1,7 @@
 import os
 import shlex
 import shutil
+import signal
 import sys
 import time
 from pathlib import Path
@@ -23,7 +24,9 @@ class Gym:
         self.clean = clean
         self.state_dir = tmp_path / "state"
         self.exercises = FIXTURES
+        self.state_home: Path | None = None     # XDG_STATE_HOME for Neovim; None: the real one
         self._started: list[Tmux] = []
+        self._nvim: list[tuple[int, bytes]] = []  # (pid, command line) of each Neovim started
 
     def command(self, *args: str, nvim_args: tuple[str, ...] = ()) -> list[str]:
         """The command line `run` starts. The environment is set by `env` in the command itself:
@@ -39,6 +42,8 @@ class Gym:
             command += ["-u", "VIMGYM_NVIM_CLEAN"]
         command += [f"VIMGYM_STATE_DIR={self.state_dir}", f"VIMGYM_EXERCISES={self.exercises}",
                     f"TMPDIR={temp}"]     # session files land here even if the session is killed
+        if self.state_home is not None:
+            command.append(f"XDG_STATE_HOME={self.state_home}")
         if nvim_args:
             if not self.clean:
                 raise ValueError("an nvim wrapper is for factory-default Neovim only")
@@ -60,7 +65,17 @@ class Gym:
             assert_clean_start(t)
         else:
             assert_real_config_start(t)
+        self._nvim += _nvim_processes(t)
         return t
+
+    def wait_for_nvim_exit(self, timeout: float) -> bool:
+        """Wait until every Neovim this Gym started has exited; False on timeout."""
+        deadline = time.monotonic() + timeout
+        while any(_alive(p) for p in self._nvim):
+            if time.monotonic() > deadline:
+                return False
+            time.sleep(0.05)
+        return True
 
     def _wrapper(self, nvim_args: tuple[str, ...]) -> Path:
         directory = self.tmp_path / "nvim-wrapper"
@@ -81,8 +96,15 @@ class Gym:
         return Store(self.state_dir).load()
 
     def close(self) -> None:
+        """Close every tmux session, then end any Neovim that outlived its terminal (a server
+        whose UI was killed can stay, blocked, e.g. in lazy.nvim's update check). SIGKILL runs no
+        exit hook, so it writes nothing."""
         for t in self._started:
             t.close()
+        if not self.wait_for_nvim_exit(5):
+            for process in self._nvim:
+                if _alive(process):
+                    os.kill(process[0], signal.SIGKILL)
 
 
 def _descendants(pid: int) -> list[int]:
@@ -105,21 +127,33 @@ def _descendants(pid: int) -> list[int]:
     return found
 
 
-def _nvim_command_lines(t: Tmux) -> list[list[str]]:
-    """The command lines of the Neovim processes (the UI and its server) running in `t`."""
+def _nvim_processes(t: Tmux) -> list[tuple[int, bytes]]:
+    """(pid, raw command line) of the Neovim processes (the UI and its server) running in `t`."""
     pane = t._tmux("display-message", "-p", "-t", t.name, "#{pane_pid}").stdout.strip()
     if not pane.isdigit():
         return []
-    lines = []
+    found = []
     for pid in [int(pane), *_descendants(int(pane))]:   # the shell may exec the command itself
         try:
             if Path(os.readlink(f"/proc/{pid}/exe")).name != "nvim":
                 continue
-            raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+            found.append((pid, Path(f"/proc/{pid}/cmdline").read_bytes()))
         except OSError:
             continue
-        lines.append(raw.decode(errors="replace").split("\0")[:-1])
-    return lines
+    return found
+
+
+def _alive(process: tuple[int, bytes]) -> bool:
+    """Whether that very process (not a later one with its pid) still runs."""
+    try:
+        return Path(f"/proc/{process[0]}/cmdline").read_bytes() == process[1]
+    except OSError:
+        return False
+
+
+def _nvim_command_lines(t: Tmux) -> list[list[str]]:
+    """The command lines of the Neovim processes running in `t`."""
+    return [raw.decode(errors="replace").split("\0")[:-1] for _, raw in _nvim_processes(t)]
 
 
 def _wait_for_nvim(t: Tmux) -> list[list[str]]:

@@ -54,11 +54,7 @@ def nvim_command(work_file: Path) -> list[str]:
     command = ["nvim", "--headless", "-n", "-i", "NONE"]
     if os.environ.get("VIMGYM_NVIM_CLEAN") == "1":
         command.append("--clean")
-    # After the config (`-c`, not `--cmd`): lazy.nvim resets 'runtimepath' while it starts.
-    command += ["-c", f"set rtp^={paths.nvim_runtime()}",
-                "-c", "lua require('vimgym.replay').run()",
-                str(work_file)]
-    return command
+    return command + paths.nvim_start("vimgym.replay", "run") + [str(work_file)]
 
 
 def nvim_timeout(replays: int) -> float:
@@ -95,11 +91,13 @@ def replay_nvim(exercises: list[Exercise]) -> dict:
         temp = Path(temp)
         request, result = temp / "request.json", temp / "result.json"
         request.write_text(json.dumps(_request(exercises)), encoding="utf-8")
-        # A file argument keeps LazyVim's dashboard from taking the first window.
+        # A file argument keeps LazyVim's dashboard from taking the first window. It is not
+        # created: Neovim fires no BufReadPre for a missing file, and LazyVim loads
+        # persistence.nvim (which saves a session on exit) on BufReadPre.
         work_file = temp / "vimgym.txt"
-        work_file.touch()
+        failure = temp / "failure"
         env = {**os.environ, "VIMGYM_REPLAY_REQUEST": str(request),
-               "VIMGYM_REPLAY_RESULT": str(result)}
+               "VIMGYM_REPLAY_RESULT": str(result), "VIMGYM_FAILURE": str(failure)}
         process = subprocess.Popen(nvim_command(work_file), cwd=temp, env=env,
                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                    stderr=subprocess.PIPE, start_new_session=True)
@@ -110,6 +108,10 @@ def replay_nvim(exercises: list[Exercise]) -> dict:
             process.communicate()
             raise ReplayError(f"Neovim replay timed out after {timeout:g} s and was killed") \
                 from None
+        if failure.is_file():
+            reason = failure.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+            raise ReplayError(f"Neovim replay did not start: "
+                              f"{reason[0] if reason else 'no reason given'}")
         if not result.is_file():
             detail = stderr.decode(errors="replace").strip().splitlines()[-1:] or ["no output"]
             raise ReplayError(f"Neovim replay wrote no result ({detail[0]})")
