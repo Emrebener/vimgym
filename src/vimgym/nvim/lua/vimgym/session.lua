@@ -8,8 +8,6 @@ local M = {}
 
 local STRIP_HEIGHT = 3
 local TOOL_KEYS = { ['<F1>'] = true, ['<F2>'] = true } -- bound to vimgym itself, never counted
--- outcome word -> its field in S.counts (the strip's view)
-local COUNT_FIELD = { clean = 'clean', long = 'long', ['with solution'] = 'with_solution', dropped = 'dropped' }
 local target_ns = vim.api.nvim_create_namespace('vimgym_target')
 
 local S = {
@@ -26,7 +24,7 @@ local S = {
   started_at = nil, -- vim.uv.hrtime() of the first counted key
   active = false, -- an exercise is shown and not yet finished
   last = nil, -- { outcome, keys, seconds } of the previous exercise
-  counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 },
+  counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 }, -- keyed by outcome
   land_on = nil, -- move exercises: { line, byte column } of the target's first character
   quitting = false,
 }
@@ -173,8 +171,7 @@ local function finish()
     at = os.date('%Y-%m-%dT%H:%M:%S'),
   }
   append_journal(entry)
-  local field = COUNT_FIELD[entry.outcome]
-  S.counts[field] = S.counts[field] + 1
+  S.counts[entry.outcome] = S.counts[entry.outcome] + 1
   S.last = entry
   vim.defer_fn(function()
     if S.quitting then

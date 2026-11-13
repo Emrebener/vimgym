@@ -47,15 +47,35 @@ def test_nothing_leaks_into_the_next_exercise(gym):
     screen = t.wait_for("Already at oldest change")
     assert "one" in screen and "- milk" not in screen
 
-# The search pattern is checked after a `/` search, not after the `:s` above: with no search
-# pattern, `n` falls back to the last `:s` pattern, which Neovim cannot clear (see isolate.lua).
+def work_cursor(screen):
+    """The work pane's ruler ("1,1") from the status line it shares with the target pane."""
+    status = next(line for line in screen.splitlines() if "[RO]" in line)
+    return status.split("[Scratch] [-][RO]")[0].split()[-2]
+
+# Neovim cannot empty the last substitution; isolate.reset() overwrites it with a pattern that
+# never matches. With no search pattern `n` falls back to it, so `n` gives E486 for that pattern
+# rather than E35.
+def test_last_substitution_does_not_carry_over(gym):
+    t = gym.run("prepend-list", "duplicate-line")
+    t.wait_for("GOAL")
+    t.send("V", "j", ":"); t.type("s/^/- /"); t.send("Enter")
+    t.wait_for("2/2")
+    t.send("n")
+    screen = t.wait_for("E486")              # "Pattern not found", and not the old `^`
+    assert work_cursor(screen) == "1,1" and "Pattern not found: ^" not in screen
+    t.send("&")
+    t.send("u")                              # had `&` changed anything, `u` would undo it
+    screen = t.wait_for("Already at oldest change")
+    assert "- one" not in screen and "- two" not in screen
+
 def test_no_search_pattern_is_left_for_the_next_exercise(gym):
     t = gym.run("find-timeout", "duplicate-line")
     t.wait_for("GOAL")
     t.type("/tim"); t.send("Enter")
     t.wait_for("2/2")
     t.send("n")
-    assert "E35" in t.wait_for("E35")        # "No previous regular expression"
+    screen = t.wait_for("E486")              # the neutral pattern of the reset, not "tim"
+    assert work_cursor(screen) == "1,1" and "Pattern not found: tim" not in screen
 
 def test_next_exercise_starts_in_normal_mode(gym):
     t = gym.run("duplicate-line", "duplicate-line")

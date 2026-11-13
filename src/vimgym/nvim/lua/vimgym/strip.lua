@@ -6,7 +6,9 @@ local M = {}
 
 local BAR_CELLS = 24
 
-local SYMBOL = { clean = '✓', long = '~', ['with solution'] = '◐', dropped = '✗' }
+-- Outcomes arrive as data words (`with_solution`); the strip shows them as words.
+local SYMBOL = { clean = '✓', long = '~', with_solution = '◐', dropped = '✗' }
+local WORD = { clean = 'clean', long = 'long', with_solution = 'with solution', dropped = 'dropped' }
 
 local function progress(index, total)
   local finished = index - 1
@@ -27,7 +29,7 @@ local function last_result(last)
   end
   local n = #last.keys
   return string.format(' LAST  %s %s · %d %s · %.1fs    you: %s', SYMBOL[last.outcome] or '',
-    last.outcome, n, n == 1 and 'key' or 'keys', last.seconds, format.typed(last.keys))
+    WORD[last.outcome] or last.outcome, n, n == 1 and 'key' or 'keys', last.seconds, format.typed(last.keys))
 end
 
 -- view = { index, total, counts = { clean, long, with_solution, dropped },
