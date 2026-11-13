@@ -17,4 +17,4 @@ does = "a count: do the next motion twice"
 
 [[solution]]
 keys = "W"
-does = "move to the next WORD: anything between spaces, so a whole URL or path counts as one"
+does = "move to the next WORD: anything between spaces, so a whole URL or path counts as one; the first jump lands on -o, the second on the path"
