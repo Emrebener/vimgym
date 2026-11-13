@@ -200,3 +200,18 @@ def test_long_goal_and_solution_are_readable_at_100_columns(real_gym):
     for step in library.exercises["reuse-the-match"].solution:
         assert squeeze(step.does) in strip
     t.send(":", "q", "Enter"); t.wait_gone()
+
+# The reset of `.` runs an empty insert in a throwaway buffer; under the real config too, `.` in
+# the next exercise must change nothing.
+def test_the_last_change_does_not_carry_over(real_gym, tmp_path):
+    t = real_gym.run("age-column", "duplicate-line")
+    t.wait_for("GOAL", timeout=20)
+    t.send("C-v"); time.sleep(0.5)
+    t.type("jIage="); time.sleep(0.3); t.send("Escape")
+    t.wait_for("2/2")
+    time.sleep(0.3)                                     # Esc then `.` at once would read as Alt-.
+    t.send(".")
+    time.sleep(0.3)
+    lines = probe(t, tmp_path / "lines.json", "vim.api.nvim_buf_get_lines(0, 0, -1, false)")
+    assert lines == ["one", "two"]
+    t.send(":", "q", "Enter"); t.wait_gone()

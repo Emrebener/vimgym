@@ -80,6 +80,18 @@ def test_last_substitution_does_not_carry_over(gym):
     screen = t.wait_for("Already at oldest change")
     assert "- one" not in screen and "- two" not in screen
 
+# age-column ends with a change `.` would repeat (insert "age=" in a block); in the next exercise
+# `.` must have nothing to repeat.
+def test_the_last_change_does_not_carry_over(gym):
+    t = gym.run("age-column", "duplicate-line")
+    t.wait_for("GOAL")
+    t.send("C-v", "j", "I"); t.type("age="); t.send("Escape")
+    t.wait_for("2/2")
+    t.send(".")
+    t.send("u")                              # had `.` changed anything, `u` would undo it
+    screen = t.wait_for("Already at oldest change")
+    assert "ageone" not in screen and "age=one" not in screen
+
 def test_no_search_pattern_is_left_for_the_next_exercise(gym):
     t = gym.run("find-timeout", "duplicate-line")
     t.wait_for("GOAL")
