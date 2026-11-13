@@ -72,7 +72,8 @@ def nvim_command(spec_path: Path, work_file: Path) -> list[str]:
 def run(exercises: list[Exercise], store: Store) -> list[dict]:
     """Run a session in Neovim and wait for it to end.
 
-    Returns the journal entries this session wrote; they stay in the journal (not ingested).
+    Returns the journal entries this session wrote, whether still in the journal or already
+    ingested by another command that ran meanwhile.
     """
     session_id = f"{datetime.now():%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
     store.directory.mkdir(parents=True, exist_ok=True)
@@ -86,7 +87,8 @@ def run(exercises: list[Exercise], store: Store) -> list[dict]:
         work_file.touch()
         subprocess.run(nvim_command(spec_path, work_file), cwd=temp,
                        env={**os.environ, "VIMGYM_SPEC": str(spec_path)})
-    return [e for e in store.read_journal() if e.get("session") == session_id]
+    return [e for e in store.read_history() + store.read_journal()
+            if e.get("session") == session_id]
 
 
 # Outcomes arrive as data words (`with_solution`); the summary shows them as words.

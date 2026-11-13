@@ -2,7 +2,7 @@
 check the exercises.
 
 Every command first loads the library and the saved state and folds any journal left by an
-earlier session into the state, so nothing a session finished is ever left unsaved.
+earlier or a running session into the state, so nothing a session finished is ever left unsaved.
 """
 
 import argparse
@@ -105,7 +105,8 @@ def main(argv: list[str] | None = None, *, today: date | None = None,
         return 1
     entries = session.run(chosen, store)
     print(session.summary(chosen, entries))
-    _ingest(store, progress, library)
+    # Read again: another command may have ingested and saved while the session ran.
+    _ingest(store, store.load(), library)
     _print_warnings(store, shown)
     return 0
 
@@ -113,12 +114,15 @@ def main(argv: list[str] | None = None, *, today: date | None = None,
 def _ingest(store: Store, progress: dict[str, Progress], library: Library) -> None:
     """Fold the journal into `progress` and save at once. While any exercise file fails to load,
     nothing is pruned: a broken file must not cost its saved progress."""
-    store.ingest(progress)
-    _save(store, progress, library)
+    store.ingest(progress, _known_ids(library))
+
+
+def _known_ids(library: Library) -> set[str]:
+    return set() if library.problems else set(library.exercises)
 
 
 def _save(store: Store, progress: dict[str, Progress], library: Library) -> None:
-    store.save(progress, known_ids=set() if library.problems else set(library.exercises))
+    store.save(progress, known_ids=_known_ids(library))
 
 
 def _print_warnings(store: Store, shown: set[str]) -> None:

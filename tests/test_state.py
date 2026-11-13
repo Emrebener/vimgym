@@ -1,5 +1,9 @@
 import json
 from datetime import date
+from pathlib import Path
+
+import pytest
+
 from vimgym import schedule as s
 from vimgym.state import Store
 
@@ -131,3 +135,82 @@ def test_state_of_the_wrong_shape_is_moved_aside(tmp_path):
     assert store.load() == {}
     assert list(tmp_path.glob("state.json.corrupt-*")) and store.warnings
     assert not store.state_path.exists()
+
+
+# Ingesting moves the journal aside first, so a session can keep appending while another command
+# ingests; the state is saved before the moved file is deleted.
+
+def test_ingest_saves_and_leaves_no_journal_behind(tmp_path):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean") + "\n")
+    store.ingest(store.load(), known_ids={"x"})
+    assert Store(tmp_path).load()["x"].interval == 14
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["history.jsonl", "state.json"]
+
+def test_leftover_ingesting_file_is_ingested_exactly_once(tmp_path):
+    store = Store(tmp_path)
+    store.ingesting_path.write_text(line("x", "clean") + "\n")   # left by an interrupted ingest
+    store.journal_path.write_text(line("y", "long") + "\n")
+    assert [e["id"] for e in store.ingest(store.load(), known_ids={"x", "y"})] == ["x", "y"]
+    again = Store(tmp_path)
+    progress = again.load()
+    assert again.ingest(progress, known_ids={"x", "y"}) == []
+    assert len(progress["x"].attempts) == 1 and len(progress["y"].attempts) == 1
+    assert [e["id"] for e in again.read_history()] == ["x", "y"]
+
+def test_save_failing_after_the_journal_was_moved_loses_nothing(tmp_path, monkeypatch):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean") + "\n")
+    def fail(*args, **kwargs):
+        raise OSError("disk full")
+    monkeypatch.setattr(Store, "save", fail)
+    with pytest.raises(OSError):
+        store.ingest(store.load(), known_ids={"x"})
+    monkeypatch.undo()
+    again = Store(tmp_path)
+    progress = again.load()
+    again.ingest(progress, known_ids={"x"})
+    assert len(progress["x"].attempts) == 1 and [e["id"] for e in again.read_history()] == ["x"]
+
+@pytest.mark.parametrize("crash_after", ["save", "history"])
+def test_a_crash_after_saving_counts_nothing_twice(tmp_path, monkeypatch, crash_after):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean") + "\n")
+    if crash_after == "save":
+        original = Store.save
+        def save_then_crash(self, *args, **kwargs):
+            original(self, *args, **kwargs)
+            raise KeyboardInterrupt
+        monkeypatch.setattr(Store, "save", save_then_crash)
+    else:                                   # the history is written, the moved file not deleted
+        def crash(self, *args, **kwargs):
+            raise KeyboardInterrupt
+        monkeypatch.setattr(Path, "unlink", crash)
+    with pytest.raises(KeyboardInterrupt):
+        store.ingest(store.load(), known_ids={"x"})
+    monkeypatch.undo()
+    again = Store(tmp_path)
+    progress = again.load()
+    again.ingest(progress, known_ids={"x"})
+    assert len(progress["x"].attempts) == 1
+    assert [e["id"] for e in again.read_history()] == ["x"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["history.jsonl", "state.json"]
+
+def test_a_line_appended_to_the_moved_journal_is_not_lost(tmp_path, monkeypatch):
+    # A session that opened the journal just before it was moved writes into the moved file.
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean") + "\n")
+    original = Store._entries
+    def parse_then_append(self, *args, **kwargs):
+        entries = original(self, *args, **kwargs)
+        if self.ingesting_path.exists():
+            with self.ingesting_path.open("a") as f:
+                f.write(line("late", "clean") + "\n")
+        return entries
+    monkeypatch.setattr(Store, "_entries", parse_then_append)
+    store.ingest(store.load(), known_ids={"x", "late"})
+    monkeypatch.undo()
+    store = Store(tmp_path)
+    assert [e["id"] for e in store.read_journal()] == ["late"]
+    assert [e["id"] for e in store.read_history()] == ["x"]
+    assert len(store.load()["x"].attempts) == 1 and "late" not in store.load()

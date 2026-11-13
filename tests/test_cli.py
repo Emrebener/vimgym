@@ -1,8 +1,10 @@
+import json
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from vimgym import cli
+from vimgym import cli, session
 from vimgym.state import Store
 
 FIXTURES = Path(__file__).parent / "fixtures" / "exercises"
@@ -123,3 +125,29 @@ def test_missing_neovim(cli_env, monkeypatch, capsys):
     assert cli.main(["prepend-list"]) == 1
     assert "nvim" in capsys.readouterr().err
     assert cli_env.ran is None
+
+
+REAL_SESSION_RUN = session.run
+
+
+# A second command (here `vimgym list`) while a session runs ingests the journal; the session's
+# finished results must still be saved and summarised when it ends.
+def test_a_command_during_a_session_loses_none_of_its_results(cli_env, monkeypatch, capsys):
+    monkeypatch.setattr(session, "run", REAL_SESSION_RUN)
+    ids = ["prepend-list", "duplicate-line", "age-column"]
+
+    def fake_nvim(command, cwd, env):                  # the session, as Neovim would run it
+        spec = json.loads(Path(env["VIMGYM_SPEC"]).read_text())
+        for n, ex_id in enumerate(ids):
+            with open(spec["journal"], "a", encoding="utf-8") as f:
+                f.write(json.dumps({**entry(ex_id, "clean"), "session": spec["session"]}) + "\n")
+            if n == 1:
+                assert cli.main(["list"]) == 0         # another terminal
+        return subprocess.CompletedProcess(command, 0)
+    monkeypatch.setattr(session.subprocess, "run", fake_nvim)
+    assert cli.main(ids) == 0
+    out = capsys.readouterr().out
+    assert "3 of 3 done: 3 clean" in out and "not finished" not in out
+    progress = Store(cli_env.state_dir).load()
+    assert all(progress[i].interval == 14 for i in ids)
+    assert [e["id"] for e in Store(cli_env.state_dir).read_history()] == ids

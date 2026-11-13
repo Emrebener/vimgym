@@ -43,20 +43,17 @@ end
 
 -- Append one line to the journal in a single write. If an earlier write was cut off (the file
 -- does not end with a newline), the line starts with one so it is not glued to the broken line.
+-- One open file serves the check and the write: another `vimgym` command may move the journal
+-- aside to ingest it at any moment (state.py, Store.ingest), and the next append starts a new one.
 local function append_journal(entry)
   local path = S.spec.journal
   local line = vim.json.encode(entry) .. '\n'
-  local stat = vim.uv.fs_stat(path)
-  if stat and stat.size > 0 then
-    local fd = assert(vim.uv.fs_open(path, 'r', 420))
-    local last = vim.uv.fs_read(fd, 1, stat.size - 1)
-    vim.uv.fs_close(fd)
-    if last ~= '\n' then
-      line = '\n' .. line
-    end
-  end
   vim.fn.mkdir(vim.fs.dirname(path), 'p')
-  local fd = assert(vim.uv.fs_open(path, 'a', 420))
+  local fd = assert(vim.uv.fs_open(path, 'a+', 420))
+  local stat = assert(vim.uv.fs_fstat(fd))
+  if stat.size > 0 and vim.uv.fs_read(fd, 1, stat.size - 1) ~= '\n' then
+    line = '\n' .. line
+  end
   assert(vim.uv.fs_write(fd, line))
   vim.uv.fs_fsync(fd)
   vim.uv.fs_close(fd)
