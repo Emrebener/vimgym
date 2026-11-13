@@ -100,3 +100,41 @@ def test_non_ascii_positions(gym):
     t.send("f", "t")
     t.wait_gone()
     assert gym.journal()[0]["outcome"] == "clean"
+
+# Leaving insert mode moves the cursor one left; the next exercise must still start exactly on
+# its declared cursor (age-column: line 1, column 10, the "4").
+def test_start_cursor_after_an_insert_mode_finish(gym):
+    t = gym.run("prepend-list", "age-column")
+    t.wait_for("GOAL")
+    t.send("I"); t.type("- "); t.send("Escape", "j", "I"); t.type("- ")   # ends in insert mode
+    t.wait_for("2/2")
+    t.wait_for("1,10")
+    assert work_cursor(t.screen()) == "1,10"
+    t.send("C-v", "j", "I"); t.type("age="); t.send("Escape")
+    t.wait_gone()
+    entry = gym.journal()[1]
+    assert entry["outcome"] == "clean"
+    assert entry["keys"] == ["<C-V>", "j", "I", "a", "g", "e", "=", "<Esc>"]   # keytrans() spelling
+
+def test_start_cursor_after_a_visual_mode_finish(gym):
+    t = gym.run("find-arrow", "age-column")
+    t.wait_for("GOAL")
+    t.send("v", "f", "t")                    # reaches the target while still in visual mode
+    t.wait_for("2/2")
+    t.wait_for("1,10")
+    assert work_cursor(t.screen()) == "1,10" and "VISUAL" not in t.screen()
+    t.send("C-v", "j", "I"); t.type("age="); t.send("Escape")
+    t.wait_gone()
+    assert gym.journal()[1]["outcome"] == "clean"
+
+def test_start_cursor_after_an_operator_pending_in_the_pause(gym):
+    t = gym.run("duplicate-line", "age-column")
+    t.wait_for("GOAL")
+    t.send("y", "y", "p", "d")               # `d` lands in the pause and waits for a motion
+    t.wait_for("2/2")
+    t.wait_for("1,10")
+    assert work_cursor(t.screen()) == "1,10"
+    t.send("C-v", "j", "I"); t.type("age="); t.send("Escape")
+    t.wait_gone()
+    entry = gym.journal()[1]
+    assert entry["outcome"] == "clean" and entry["keys"][0] == "<C-V>"

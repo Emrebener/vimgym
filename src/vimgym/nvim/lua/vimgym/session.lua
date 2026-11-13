@@ -212,7 +212,15 @@ local function finish()
   local outcome = S.helped and 'with_solution' or (#S.keys <= ex.clean_limit and 'clean' or 'long')
   local seconds = S.started_at and (vim.uv.hrtime() - S.started_at) / 1e9 or 0
   record(outcome, S.keys, seconds)
-  vim.defer_fn(advance, S.spec.pause_ms)
+  vim.defer_fn(function()
+    -- Leaving insert mode moves the cursor one left, so leave any other mode before the next
+    -- exercise sets its start cursor (the same detour F1 and F2 take).
+    if vim.api.nvim_get_mode().mode == 'n' then
+      advance()
+    else
+      vim.api.nvim_feedkeys(vim.keycode('<C-\\><C-n><Plug>(vimgym-next)'), 'm', false)
+    end
+  end, S.spec.pause_ms)
 end
 
 -- F1: the exercise again from its start, with the solution shown; it ends "with solution".
@@ -337,6 +345,7 @@ local function setup()
   vim.on_key(on_key, vim.api.nvim_create_namespace('vimgym_keys'))
   vim.keymap.set('n', '<Plug>(vimgym-solution)', show_solution)
   vim.keymap.set('n', '<Plug>(vimgym-drop)', drop)
+  vim.keymap.set('n', '<Plug>(vimgym-next)', advance)
 
   if #S.spec.exercises == 0 then
     quit()
