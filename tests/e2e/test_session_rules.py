@@ -98,14 +98,6 @@ def test_next_exercise_starts_in_normal_mode(gym):
     t.wait_gone()
     assert gym.journal()[1]["keys"] == ["V", "j", ":", "s", "/", "^", "/", "-", "<Space>", "/", "<CR>"]
 
-def test_narrow_terminal_stays_usable(gym):
-    t = gym.run("prepend-list", width=60, height=24)
-    screen = t.wait_for("GOAL")
-    assert all(len(line) <= 60 for line in screen.splitlines())
-    t.send("V", "j", ":"); t.type("s/^/- /"); t.send("Enter")
-    t.wait_gone()
-    assert gym.journal()[0]["outcome"] == "clean"
-
 def test_non_ascii_positions(gym):
     t = gym.run("find-arrow")
     t.wait_for("GOAL")

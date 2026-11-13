@@ -106,11 +106,13 @@ def _width(text: str) -> int:
 
 def _text_origin(screen: list[str], ex: Exercise) -> tuple[int, int] | None:
     """(row, column) on screen of the start text's first character: where the first non-empty
-    start line is found below the strip, shifted back to line 1."""
+    start line is found below the work pane's title (the strip above wraps), shifted back to
+    line 1."""
+    top = next((row for row, text in enumerate(screen) if "YOUR TEXT" in text), 3)
     for number, line in enumerate(ex.start):
         if not line.strip():
             continue
-        for row in range(3, len(screen)):
+        for row in range(top + 1, len(screen)):
             column = screen[row].find(line)
             if column >= 0:
                 return row - number, _width(screen[row][:column])

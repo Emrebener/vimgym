@@ -13,7 +13,9 @@ assert(lines[1]:find('◐ 0 with solution', 1, true) and lines[1]:find('✗ 0 dr
 assert(lines[2]:find('LAST', 1, true) and lines[2]:find('clean · 5 keys · 4.2s', 1, true))
 assert(lines[2]:find('you: Vj:s[Enter]', 1, true))
 assert(lines[3]:find('GOAL', 1, true) and lines[3]:find('[core]', 1, true))
-assert(lines[3]:find('F1 solution', 1, true) and lines[3]:find('F2 drop', 1, true) and lines[3]:find(':q quit', 1, true))
+-- the keys are on the progress line, so the goal has its line to itself
+assert(lines[1]:find('F1 solution', 1, true) and lines[1]:find('F2 drop', 1, true) and lines[1]:find(':q quit', 1, true))
+assert(lines[3] == ' GOAL  Put "age=" in front of every number.   [core]')
 local first = strip.render({ index = 1, total = 1, counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 }, label = 'lazyvim', goal = 'g' })
 assert(first[1]:find('0%', 1, true) and first[2]:find('LAST', 1, true))
 -- outcomes arrive as data words; the strip shows them as words

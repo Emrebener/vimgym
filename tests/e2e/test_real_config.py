@@ -169,3 +169,34 @@ def test_a_session_shows_the_exercise_and_never_loads_the_session_saver(real_gym
           vim.api.nvim_list_wins()) }""".replace("\n", " "))
     assert state == {"persistence": True, "dashboards": 0}
     t.send(":", "q", "Enter"); t.wait_gone()
+
+LIBRARY = Path(__file__).parents[2] / "exercises"
+
+def squeeze(text):
+    return "".join(text.split())
+
+def above_work_pane(screen):
+    rows = screen.splitlines()
+    return "\n".join(rows[:next(i for i, row in enumerate(rows) if "YOUR TEXT" in row)])
+
+# The longest goal (jump-back) and the longest solution step (reuse-the-match), at 100 columns
+# under LazyVim, where 'wrap' is off.
+def test_long_goal_and_solution_are_readable_at_100_columns(real_gym):
+    from vimgym.exercise import load_library
+    library = load_library(LIBRARY)
+    real_gym.exercises = LIBRARY
+    t = real_gym.run("jump-back", "reuse-the-match", width=100, height=40)
+    screen = t.wait_for("GOAL", timeout=20)
+    strip = squeeze(above_work_pane(screen))
+    assert squeeze(library.exercises["jump-back"].goal) in strip
+    assert squeeze("F1 solution · F2 drop · :q quit") in strip
+    t.send("F2")                                        # on to reuse-the-match
+    screen = t.wait_for("2/2")
+    target = squeeze("\n".join(row.split("│")[-1] for row in screen.splitlines() if "│" in row))
+    for line in library.exercises["reuse-the-match"].target:
+        assert squeeze(line) in target
+    t.send("F1")
+    strip = squeeze(above_work_pane(t.wait_for("SOLUTION")))
+    for step in library.exercises["reuse-the-match"].solution:
+        assert squeeze(step.does) in strip
+    t.send(":", "q", "Enter"); t.wait_gone()

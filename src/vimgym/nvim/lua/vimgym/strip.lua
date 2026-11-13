@@ -1,10 +1,11 @@
--- The three-line strip above the work pane. `render` is a pure function of its view, so it can be
--- tested without a window.
+-- The three-line strip above the work pane (lines wrap there, so long ones stay readable).
+-- `render` is a pure function of its view, so it can be tested without a window.
 local format = require('vimgym.format')
 
 local M = {}
 
 local BAR_CELLS = 24
+local KEYS = 'F1 solution · F2 drop · :q quit' -- on the progress line: the goal has its own
 
 -- Outcomes arrive as data words (`with_solution`); the strip shows them as words.
 local SYMBOL = { clean = '✓', long = '~', with_solution = '◐', dropped = '✗' }
@@ -39,9 +40,9 @@ end
 --          last = { id, outcome, keys, seconds } | nil, label, goal }
 function M.render(view)
   return {
-    progress(view.index, view.total) .. '    ' .. counts(view.counts),
+    progress(view.index, view.total) .. '    ' .. counts(view.counts) .. '    ' .. KEYS,
     last_result(view.last),
-    string.format(' GOAL  %s   [%s]     F1 solution · F2 drop · :q quit', view.goal, view.label),
+    string.format(' GOAL  %s   [%s]', view.goal, view.label),
   }
 end
 

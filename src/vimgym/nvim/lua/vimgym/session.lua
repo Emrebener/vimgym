@@ -7,7 +7,7 @@ local strip = require('vimgym.strip')
 
 local M = {}
 
-local STRIP_HEIGHT = 3
+local STRIP_LINES = 3 -- strip.render's lines; the solution goes under them after F1
 local FAILED_STATUS = 3 -- paths.FAILED_STATUS
 local TOOL_KEYS = { ['<F1>'] = true, ['<F2>'] = true } -- bound to vimgym itself, never counted
 local target_ns = vim.api.nvim_create_namespace('vimgym_target')
@@ -27,7 +27,7 @@ local S = {
   started_at = nil, -- vim.uv.hrtime() of the first counted key
   active = false, -- an exercise is shown and not yet finished
   helped = false, -- F1 was pressed during the current exercise
-  strip_height = STRIP_HEIGHT, -- grows while a solution is shown
+  strip_lines = STRIP_LINES, -- strip text lines shown; more while a solution is shown
   last = nil, -- the journal entry of the previous exercise
   counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 }, -- keyed by outcome
   land_on = nil, -- move exercises: { line, byte column } of the target's first character
@@ -113,9 +113,12 @@ local function byte_column(text, column)
   return vim.str_byteindex(text, 'utf-32', column - 1)
 end
 
+-- The strip wraps, so its height is the screen lines its shown text takes at the current width.
 local function fix_strip_height()
   if valid_win(S.strip_win) then
-    vim.api.nvim_win_set_height(S.strip_win, S.strip_height)
+    local height = vim.api.nvim_win_text_height(S.strip_win,
+      { start_row = 0, end_row = S.strip_lines - 1 }).all
+    vim.api.nvim_win_set_height(S.strip_win, height)
   end
 end
 
@@ -132,7 +135,7 @@ local function render_strip()
   if S.helped then
     vim.list_extend(lines, strip.solution(S.current))
   end
-  S.strip_height = #lines
+  S.strip_lines = #lines
   vim.bo[S.strip_buf].modifiable = true
   vim.api.nvim_buf_set_lines(S.strip_buf, 0, -1, false, lines)
   vim.bo[S.strip_buf].modifiable = false
@@ -143,10 +146,12 @@ end
 local function open_strip()
   S.strip_buf = vim.api.nvim_create_buf(false, true)
   S.strip_win = vim.api.nvim_open_win(S.strip_buf, false,
-    { split = 'above', win = -1, height = STRIP_HEIGHT, focusable = false })
+    { split = 'above', win = -1, height = STRIP_LINES, focusable = false })
   local wo = vim.wo[S.strip_win]
   wo.winfixheight = true
-  wo.wrap = false
+  wo.wrap = true -- a long goal or solution step is wrapped, not cut off
+  wo.linebreak = true
+  wo.breakindent = true
   wo.number = false
   wo.relativenumber = false
   wo.signcolumn = 'no'
@@ -173,7 +178,13 @@ local function show_target(ex)
     S.target_win = vim.api.nvim_open_win(buf, false,
       { split = 'right', win = S.work_win, focusable = false })
   end
-  vim.wo[S.target_win].winbar = 'TARGET  (read-only)' -- window options follow the buffer
+  -- Window options follow the buffer, so set them again. Wrapped, so a target line wider than
+  -- the pane is seen whole (it cannot be scrolled: the pane is not focusable). Not the work pane:
+  -- LazyVim maps j and k to gj and gk, so wrapping there would change what motions do.
+  local wo = vim.wo[S.target_win]
+  wo.winbar = 'TARGET  (read-only)'
+  wo.wrap = true
+  wo.linebreak = true
   S.target_buf = buf
   wipe(old)
 end
@@ -203,7 +214,7 @@ local function bind_tool_keys(buf)
 end
 
 -- End the current exercise with `outcome`: journal it, count it, and take the strip back to its
--- three lines.
+-- three lines (hiding the solution).
 local function record(outcome, keys, seconds)
   S.active = false
   local entry = {
@@ -217,7 +228,7 @@ local function record(outcome, keys, seconds)
   append_journal(entry)
   S.counts[outcome] = S.counts[outcome] + 1
   S.last = entry
-  S.strip_height = STRIP_HEIGHT
+  S.strip_lines = STRIP_LINES
   fix_strip_height()
 end
 

@@ -25,9 +25,13 @@ def test_f2_drops_and_moves_on(gym):
     t.wait_gone()
     assert [(e["id"], e["outcome"]) for e in gym.journal()] == [("prepend-list", "dropped"), ("duplicate-line", "clean")]
 
+def strip_height(screen: str) -> int:
+    """Screen rows above the strip's status line."""
+    return next(i for i, row in enumerate(screen.splitlines()) if row.startswith("[Scratch]"))
+
 def test_f1_on_a_move_exercise_puts_the_cursor_back(gym):
     t = gym.run("find-timeout", "duplicate-line")
-    t.wait_for("GOAL")
+    strip_rows = strip_height(t.wait_for("GOAL"))
     t.send("j", "j", "w", "v", "j")                  # away from the start, in visual mode
     t.wait_for("VISUAL")
     t.send("F1")
@@ -36,8 +40,8 @@ def test_f1_on_a_move_exercise_puts_the_cursor_back(gym):
     status = screen.rstrip().splitlines()[-1]        # the work pane's status line, with its ruler
     assert status.split()[-2] == "1,1" and "VISUAL" not in screen
     t.type("/tim"); t.send("Enter")
-    lines = t.wait_for("2/2").splitlines()          # the strip is back to three lines
-    assert "SOLUTION" not in lines[3] and lines[3].startswith("[Scratch]")
+    screen = t.wait_for("2/2")                       # the strip is back to its own lines
+    assert "SOLUTION" not in screen and strip_height(screen) == strip_rows
     t.send("y", "y", "p")
     t.wait_gone()
     entry = gym.journal()[0]
