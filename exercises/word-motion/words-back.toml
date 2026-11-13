@@ -1,0 +1,20 @@
+title = "Move several words back at once"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "saved".'
+cursor = [3, 39]
+start = '''
+## 1.4.2
+
+- Logout now clears the saved session token
+- Fix a crash when the config file is empty
+'''
+land_on = [3, 25, 5]
+
+[[solution]]
+keys = "2"
+does = "a count: do the next motion twice"
+
+[[solution]]
+keys = "b"
+does = "move back to the start of the previous word, so two words back"

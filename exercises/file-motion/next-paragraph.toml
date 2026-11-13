@@ -1,0 +1,26 @@
+title = "Jump over paragraphs"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on the empty line just above "Wednesday".'
+cursor = [1, 1]
+start = '''
+Monday
+- renew the TLS certificate
+- answer the landlord about the invoice
+
+Tuesday
+- dentist at 10:30
+- review the backup script
+
+Wednesday
+- ship release 1.4.2
+'''
+land_on = [8, 1, 1]
+
+[[solution]]
+keys = "2"
+does = "a count: do the next motion twice"
+
+[[solution]]
+keys = "}"
+does = "jump to the empty line that ends the current block of lines; with the count, the one that ends the second block"

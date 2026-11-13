@@ -1,0 +1,18 @@
+title = "Move several words forward at once"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "seven".'
+cursor = [2, 1]
+start = '''
+Backups run every night at two.
+Keep the last seven copies on the spare disk.
+'''
+land_on = [2, 15, 5]
+
+[[solution]]
+keys = "3"
+does = "a count: do the next motion three times"
+
+[[solution]]
+keys = "w"
+does = "move to the start of the next word, so three words forward"

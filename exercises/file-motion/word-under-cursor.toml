@@ -1,0 +1,19 @@
+title = "Jump to the next use of the word under the cursor"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on the next place "subtotal" is used.'
+cursor = [2, 5]
+filetype = "python"
+start = '''
+def apply_discount(order, rate):
+    subtotal = sum(line.price for line in order.lines)
+    if order.customer.is_member:
+        rate += 0.05
+    discount = subtotal * rate
+    return subtotal - discount
+'''
+land_on = [5, 16, 8]
+
+[[solution]]
+keys = "*"
+does = "search for the whole word under the cursor and jump to its next use"

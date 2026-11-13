@@ -1,0 +1,23 @@
+title = "Jump to the matching bracket"
+label = "core"
+kind = "move"
+goal = "Put the cursor on the brace that closes the for loop."
+cursor = [2, 35]
+filetype = "javascript"
+start = '''
+function retry(task, times) {
+  for (let i = 0; i < times; i++) {
+    try {
+      return task();
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+  throw new Error("gave up");
+}
+'''
+land_on = [8, 3, 1]
+
+[[solution]]
+keys = "%"
+does = "jump to the bracket that matches the one under the cursor"

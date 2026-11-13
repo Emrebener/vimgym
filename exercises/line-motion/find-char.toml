@@ -1,0 +1,15 @@
+title = "Jump to a character on the line"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on the comma right after "Lovelace".'
+cursor = [2, 1]
+start = '''
+name,email,city
+Ada Lovelace,ada@example.org,London
+Alan Turing,alan@example.org,Wilmslow
+'''
+land_on = [2, 13, 1]
+
+[[solution]]
+keys = "f,"
+does = "find: jump forward to the next comma on this line"

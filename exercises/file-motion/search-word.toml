@@ -1,0 +1,29 @@
+title = "Jump to a word by searching for it"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "proxy_pass".'
+cursor = [1, 1]
+filetype = "nginx"
+start = '''
+server {
+    listen 80;
+    server_name example.org;
+    root /var/www/site;
+    index index.html;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3000;
+    }
+
+    gzip on;
+}
+'''
+land_on = [8, 9, 10]
+
+[[solution]]
+keys = "/pro"
+does = "search forward for the first letters of the word"
+
+[[solution]]
+keys = "<CR>"
+does = "jump to the first match"

@@ -1,0 +1,30 @@
+title = "Jump to a line by its number"
+label = "core"
+kind = "move"
+goal = "The parser reports an error on line 4: put the cursor on that line."
+cursor = [9, 1]
+filetype = "toml"
+start = '''
+[server]
+host = "0.0.0.0"
+port = 8080
+workers = four
+timeout = 30
+
+[database]
+url = "postgres://localhost/app"
+pool = 5
+'''
+land_on = [4, 1, 7]
+
+[[solution]]
+keys = "4"
+does = "type the line number as a count"
+
+[[solution]]
+keys = "G"
+does = "go to the line with that number (G alone would go to the last line)"
+
+[[also]]
+keys = ":4<CR>"
+does = "the same jump as a command: line 4"

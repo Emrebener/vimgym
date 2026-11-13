@@ -1,0 +1,23 @@
+title = "Repeat a jump to a character"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on the opening bracket right after "join".'
+cursor = [2, 1]
+filetype = "python"
+start = '''
+names = [user.name for user in users]
+print(", ".join(sorted(names)))
+'''
+land_on = [2, 16, 1]
+
+[[solution]]
+keys = "f("
+does = "find: jump forward to the next opening bracket on the line (the one after print)"
+
+[[solution]]
+keys = ";"
+does = "repeat that find: on to the next opening bracket"
+
+[[also]]
+keys = "2f("
+does = "give the find a count: jump straight to the second opening bracket"

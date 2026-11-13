@@ -1,0 +1,20 @@
+title = "Move over punctuation-heavy text by WORDs"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on the start of the output path, "/tmp/install.sh", in the curl line.'
+cursor = [2, 12]
+filetype = "sh"
+start = '''
+#!/bin/sh
+curl -fsSL https://example.org/install.sh -o /tmp/install.sh --retry 3
+sh /tmp/install.sh --prefix="$HOME/.local"
+'''
+land_on = [2, 46, 15]
+
+[[solution]]
+keys = "2"
+does = "a count: do the next motion twice"
+
+[[solution]]
+keys = "W"
+does = "move to the next WORD: anything between spaces, so a whole URL or path counts as one"

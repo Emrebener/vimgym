@@ -1,1 +1,6 @@
-order = []
+order = [
+    "first-nonblank", "append-at-end", "find-char", "find-char-again",
+    "words-forward", "words-back", "big-words",
+    "goto-line", "last-line", "next-paragraph", "matching-bracket", "search-word",
+    "word-under-cursor",
+]

@@ -1,0 +1,18 @@
+title = "Jump to the first character of an indented line"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "result", the first word of the line the cursor is on.'
+cursor = [4, 37]
+filetype = "python"
+start = '''
+def total(items):
+    result = 0
+    for item in items:
+        result += item.price * item.quantity
+    return result
+'''
+land_on = [4, 9, 6]
+
+[[solution]]
+keys = "^"
+does = "jump to the first character on the line that is not a space, skipping the indent"

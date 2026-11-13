@@ -1,0 +1,27 @@
+title = "Add text at the end of a line"
+label = "core"
+kind = "edit"
+goal = "Add the missing semicolon at the end of the port line."
+cursor = [2, 7]
+start = '''
+const host = "localhost";
+const port = 8080
+const debug = false;
+'''
+target = '''
+const host = "localhost";
+const port = 8080;
+const debug = false;
+'''
+
+[[solution]]
+keys = "A"
+does = "jump to the end of the line and start typing there (append), wherever the cursor was"
+
+[[solution]]
+keys = ";"
+does = "type the semicolon"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"
