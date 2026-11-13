@@ -1,0 +1,43 @@
+title = "Change a column of text with a block selection"
+label = "core"
+kind = "edit"
+goal = "Tasks 101, 102 and 103 are finished: change their status to done."
+cursor = [2, 6]
+start = '''
+id   status  task
+101  todo    write the migration
+102  todo    update the API docs
+103  todo    add the retry test
+104  review  fix the login redirect
+'''
+target = '''
+id   status  task
+101  done    write the migration
+102  done    update the API docs
+103  done    add the retry test
+104  review  fix the login redirect
+'''
+
+[[solution]]
+keys = "<C-v>"
+does = "Ctrl-v: start a block selection (a rectangle) on the first letter of the first todo"
+
+[[solution]]
+keys = "2j"
+does = "stretch the block two lines down, over all three todo lines"
+
+[[solution]]
+keys = "e"
+does = "stretch it right to the end of the word, so the block covers the whole word todo on each line"
+
+[[solution]]
+keys = "c"
+does = "change: delete the block and start typing in its place"
+
+[[solution]]
+keys = "done"
+does = "type the new status once; for now it shows only on the first line"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode: only now does the new status appear on every line of the block"

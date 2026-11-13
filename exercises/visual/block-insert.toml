@@ -1,0 +1,42 @@
+title = "Insert the same text on several lines with a block selection"
+label = "core"
+kind = "edit"
+goal = 'Rename the four database variables by putting "APP_" in front of each name.'
+cursor = [2, 8]
+filetype = "sh"
+start = '''
+# database settings
+export DB_HOST=localhost
+export DB_PORT=5432
+export DB_USER=shop
+export DB_NAME=shop_prod
+export LOG_LEVEL=info
+'''
+target = '''
+# database settings
+export APP_DB_HOST=localhost
+export APP_DB_PORT=5432
+export APP_DB_USER=shop
+export APP_DB_NAME=shop_prod
+export LOG_LEVEL=info
+'''
+
+[[solution]]
+keys = "<C-v>"
+does = "Ctrl-v: start a block selection (a rectangle) on the D of the first name"
+
+[[solution]]
+keys = "3j"
+does = "stretch the block three lines down, so it covers the first letter of all four names"
+
+[[solution]]
+keys = "I"
+does = "start typing in front of the block"
+
+[[solution]]
+keys = "APP_"
+does = "type the prefix once; for now it shows only on the first line"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode: only now is the prefix copied onto every line of the block"

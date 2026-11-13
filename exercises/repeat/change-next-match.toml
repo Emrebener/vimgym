@@ -1,0 +1,52 @@
+title = "Change each search match and repeat with the dot"
+label = "core"
+kind = "edit"
+goal = 'Rename the variable "buf" to "mix" everywhere it is used.'
+cursor = [1, 1]
+filetype = "javascript"
+start = '''
+function mixdown(tracks) {
+  let buf = new Float32Array(tracks[0].length);
+  for (const t of tracks) {
+    for (let i = 0; i < t.length; i++) buf[i] += t[i];
+  }
+  return buf;
+}
+'''
+target = '''
+function mixdown(tracks) {
+  let mix = new Float32Array(tracks[0].length);
+  for (const t of tracks) {
+    for (let i = 0; i < t.length; i++) mix[i] += t[i];
+  }
+  return mix;
+}
+'''
+
+[[solution]]
+keys = "/buf"
+does = "search forward for buf"
+
+[[solution]]
+keys = "<CR>"
+does = "jump to the first match"
+
+[[solution]]
+keys = "cgn"
+does = "change the search match: gn means \"the next match of the last search\", which counts the one under the cursor; it is deleted and you are typing in its place"
+
+[[solution]]
+keys = "mix"
+does = "type the new name"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode"
+
+[[solution]]
+keys = "."
+does = "repeat the change: it finds the next buf by itself and changes it to mix"
+
+[[solution]]
+keys = "."
+does = "the same for the last buf"

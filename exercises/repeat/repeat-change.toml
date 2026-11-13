@@ -1,0 +1,40 @@
+title = "Repeat a change on the next lines"
+label = "core"
+kind = "edit"
+goal = "Add the missing semicolon after each of the three fields."
+cursor = [2, 5]
+filetype = "c"
+start = '''
+struct track {
+    char title[64]
+    int bpm
+    float gain_db
+};
+'''
+target = '''
+struct track {
+    char title[64];
+    int bpm;
+    float gain_db;
+};
+'''
+
+[[solution]]
+keys = "A"
+does = "jump to the end of the line and start typing there (append)"
+
+[[solution]]
+keys = ";"
+does = "type the semicolon"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode; the whole append counts as one change"
+
+[[solution]]
+keys = "j."
+does = "move down a line and repeat that change: the dot again appends a semicolon at the end of the line"
+
+[[solution]]
+keys = "j."
+does = "the same for the last field"

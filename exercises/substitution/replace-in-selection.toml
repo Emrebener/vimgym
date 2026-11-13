@@ -1,0 +1,43 @@
+title = "Replace only inside the selected lines"
+label = "core"
+kind = "edit"
+goal = "In the three verse lines, change every Am chord to Em; the chorus stays as it is."
+cursor = [2, 1]
+start = '''
+[Verse]
+Am  F   Am  G
+Am  F   Am  G
+Am  F   C   G
+[Chorus]
+F   G   Am  C
+F   G   Am  Am
+'''
+target = '''
+[Verse]
+Em  F   Em  G
+Em  F   Em  G
+Em  F   C   G
+[Chorus]
+F   G   Am  C
+F   G   Am  Am
+'''
+
+[[solution]]
+keys = "V"
+does = "start selecting whole lines: the first verse line is highlighted"
+
+[[solution]]
+keys = "jj"
+does = "stretch the selection two lines down, over the whole verse"
+
+[[solution]]
+keys = ":"
+does = "open the command line; Vim fills in '<,'> by itself, which means \"the selected lines\""
+
+[[solution]]
+keys = "s/Am/Em/g"
+does = "substitute Am with Em; the g at the end means every match on a line, not just the first"
+
+[[solution]]
+keys = "<CR>"
+does = "run it on the selected lines only, so the chorus keeps its Am chords"

@@ -1,0 +1,37 @@
+title = "Select whole lines and delete them"
+label = "core"
+kind = "edit"
+goal = "The request works now: remove the three debug print lines."
+cursor = [3, 5]
+filetype = "python"
+start = '''
+def fetch_forecast(city):
+    url = f"https://api.example.org/forecast?q={city}"
+    print("DEBUG url:", url)
+    print("DEBUG city:", city)
+    print("DEBUG sending request")
+    response = http.get(url, timeout=5)
+    return response.json()
+'''
+target = '''
+def fetch_forecast(city):
+    url = f"https://api.example.org/forecast?q={city}"
+    response = http.get(url, timeout=5)
+    return response.json()
+'''
+
+[[solution]]
+keys = "V"
+does = "start selecting whole lines: the current line is highlighted"
+
+[[solution]]
+keys = "jj"
+does = "stretch the selection two lines down, so you can see exactly which three lines will go"
+
+[[solution]]
+keys = "d"
+does = "delete the selected lines"
+
+[[also]]
+keys = "3dd"
+does = "delete three lines at once without selecting them first: dd deletes a line, the count makes it three"

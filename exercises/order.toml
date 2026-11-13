@@ -6,4 +6,8 @@ order = [
     "delete-word", "change-up-to", "delete-rest-of-line", "change-rest-of-line",
     "change-word", "change-in-quotes", "delete-with-parens", "delete-paragraph", "change-in-tag",
     "join-lines", "indent-line", "open-below", "open-above", "add-to-number",
+    "delete-lines", "block-insert", "block-append", "block-change",
+    "repeat-change", "repeat-on-words", "change-next-match",
+    "prepend-list", "replace-everywhere", "replace-in-selection", "reuse-the-match",
+    "swap-selection-end",
 ]

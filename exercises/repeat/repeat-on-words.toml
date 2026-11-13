@@ -1,0 +1,36 @@
+title = "Repeat a word change on the next word"
+label = "core"
+kind = "edit"
+goal = "Make the view box 32 wide and 32 high: change both 24s at the end of viewBox to 32."
+cursor = [1, 54]
+filetype = "svg"
+start = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path d="M4 12h16M12 4v16" stroke="black" />
+</svg>
+'''
+target = '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <path d="M4 12h16M12 4v16" stroke="black" />
+</svg>
+'''
+
+[[solution]]
+keys = "cw"
+does = "change from the cursor to the end of the word: the first 24 is deleted and you are typing in its place"
+
+[[solution]]
+keys = "32"
+does = "type the new number"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode; that change can now be repeated"
+
+[[solution]]
+keys = "w"
+does = "move to the start of the next word, the second 24"
+
+[[solution]]
+keys = "."
+does = "repeat the last change: this word becomes 32 too"

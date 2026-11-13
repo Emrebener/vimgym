@@ -1,0 +1,35 @@
+title = "Move the other end of a selection"
+label = "core"
+kind = "edit"
+goal = "Cut the aside between the two commas, commas included, so the line reads \"The old mixer still works fine.\""
+cursor = [2, 31]
+start = '''
+Studio notes
+The old mixer, a hand-me-down from my uncle's band, still works fine.
+Replace the left monitor cable before the next session.
+'''
+target = '''
+Studio notes
+The old mixer still works fine.
+Replace the left monitor cable before the next session.
+'''
+
+[[solution]]
+keys = "v"
+does = "start selecting characters right where the cursor is, in the middle of the aside"
+
+[[solution]]
+keys = "f,"
+does = "stretch the selection forward to the next comma, the one that ends the aside"
+
+[[solution]]
+keys = "o"
+does = "jump to the other end of the selection: the end you started from can now move, and the comma end stays put"
+
+[[solution]]
+keys = "F,"
+does = "stretch that end back to the comma before the cursor, the one that starts the aside"
+
+[[solution]]
+keys = "d"
+does = "delete the selection"

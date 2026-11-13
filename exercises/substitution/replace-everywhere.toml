@@ -1,0 +1,44 @@
+title = "Replace a word everywhere in the file"
+label = "core"
+kind = "edit"
+goal = 'The program was renamed: change every "tapedeck" to "reelsync".'
+cursor = [1, 1]
+filetype = "systemd"
+start = '''
+[Unit]
+Description=tapedeck sync daemon
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/tapedeck --config /etc/tapedeck/tapedeck.toml
+User=tapedeck
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+'''
+target = '''
+[Unit]
+Description=reelsync sync daemon
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/reelsync --config /etc/reelsync/reelsync.toml
+User=reelsync
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+'''
+
+[[solution]]
+keys = ":"
+does = "open the command line"
+
+[[solution]]
+keys = "%s/tapedeck/reelsync/g"
+does = "substitute on every line (%) tapedeck with reelsync; the g at the end means every match on a line, not just the first, which matters on the ExecStart line"
+
+[[solution]]
+keys = "<CR>"
+does = "run it"

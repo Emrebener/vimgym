@@ -1,0 +1,31 @@
+title = "Reuse the matched text in a substitution"
+label = "core"
+kind = "edit"
+goal = 'Add the unit to every distance: each number should be followed by " km".'
+cursor = [1, 1]
+start = '''
+Training log
+- Monday: easy run, 5, flat route
+- Wednesday: intervals, 8, on the track
+- Friday: recovery jog, 4, park loop
+- Sunday: long run, 16, river path
+'''
+target = '''
+Training log
+- Monday: easy run, 5 km, flat route
+- Wednesday: intervals, 8 km, on the track
+- Friday: recovery jog, 4 km, park loop
+- Sunday: long run, 16 km, river path
+'''
+
+[[solution]]
+keys = ":"
+does = "open the command line"
+
+[[solution]]
+keys = '%s/\d\+/& km/'
+does = "on every line (%), find a number: \\d is any digit and \\+ means one or more of them; replace it with & followed by \" km\", where & stands for the text that matched, so each number is put back with the unit after it"
+
+[[solution]]
+keys = "<CR>"
+does = "run it"

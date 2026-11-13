@@ -1,0 +1,42 @@
+title = "Append the same text to lines of different lengths"
+label = "core"
+kind = "edit"
+goal = "End each of the first three lines with a space and a backslash, so the shell reads all four lines as one command."
+cursor = [1, 1]
+filetype = "sh"
+start = '''
+ffmpeg -i demo.wav
+  -ar 44100
+  -b:a 320k
+  demo.mp3
+'''
+target = '''
+ffmpeg -i demo.wav \
+  -ar 44100 \
+  -b:a 320k \
+  demo.mp3
+'''
+
+[[solution]]
+keys = "<C-v>"
+does = "Ctrl-v: start a block selection (a rectangle)"
+
+[[solution]]
+keys = "2j"
+does = "stretch the block two lines down, over the first three lines"
+
+[[solution]]
+keys = "$"
+does = "stretch the block to the end of every line, however long each one is"
+
+[[solution]]
+keys = "A"
+does = "start typing after the block, which is now at the end of each line"
+
+[[solution]]
+keys = '<Space>\'
+does = "type a space and a backslash once; for now they show only on the first line"
+
+[[solution]]
+keys = "<Esc>"
+does = "go back to normal mode: only now is the text added to the end of every selected line"

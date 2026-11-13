@@ -1,0 +1,47 @@
+title = "Put the same text in front of several lines with :s"
+label = "core"
+kind = "edit"
+goal = 'Turn the five retro topics into a list: put "- " in front of each.'
+cursor = [3, 1]
+start = '''
+Retro, sprint 14
+
+What went well
+What slowed us down
+Flaky tests in CI
+On-call handover
+Actions for next sprint
+'''
+target = '''
+Retro, sprint 14
+
+- What went well
+- What slowed us down
+- Flaky tests in CI
+- On-call handover
+- Actions for next sprint
+'''
+
+[[solution]]
+keys = "V"
+does = "start selecting whole lines: the current line is highlighted"
+
+[[solution]]
+keys = "4j"
+does = "stretch the selection four lines down, over all five topics"
+
+[[solution]]
+keys = ":"
+does = "open the command line; Vim fills in '<,'> by itself, which means \"the selected lines\""
+
+[[solution]]
+keys = "s/^/- /"
+does = "substitute: replace the start of each line (^ means \"start of line\", so nothing is removed) with \"- \""
+
+[[solution]]
+keys = "<CR>"
+does = "run it on the selected lines"
+
+[[also]]
+keys = "<C-v>4jI- <Esc>"
+does = "Ctrl-v starts a block selection in the first column, 4j stretches it over the five lines, I types \"- \" in front of it once, and Esc copies it to every line"
