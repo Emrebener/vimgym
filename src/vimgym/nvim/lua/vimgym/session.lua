@@ -22,6 +22,7 @@ local S = {
   target_win = nil,
   target_buf = nil,
   keys = {}, -- counted keys of the current exercise, as format.tokens gives them
+  refed = {}, -- keys which-key has fed back as typed and on_key is still to see; not counted
   started_at = nil, -- vim.uv.hrtime() of the first counted key
   active = false, -- an exercise is shown and not yet finished
   helped = false, -- F1 was pressed during the current exercise
@@ -296,7 +297,7 @@ end
 load = function(index, helped)
   local ex = S.spec.exercises[index]
   S.index, S.current, S.helped = index, ex, helped == true
-  S.keys, S.started_at, S.land_on = {}, nil, nil
+  S.keys, S.refed, S.started_at, S.land_on = {}, {}, nil, nil
 
   local buf = new_buffer(ex.start, ex.filetype)
   -- The first time, the work pane still shows the placeholder file from the command line. Wiping
@@ -345,10 +346,46 @@ local function on_key(_, typed)
   end
   local mode = vim.api.nvim_get_mode().mode
   for _, token in ipairs(format.tokens(typed)) do
-    if is_counted(token, mode) then
+    if S.refed[1] == token then
+      table.remove(S.refed, 1) -- which-key's copy of a key already counted when it was typed
+    elseif is_counted(token, mode) then
+      S.refed = {} -- a copy that never came must not swallow a later key
       S.started_at = S.started_at or vim.uv.hrtime() -- the timer starts at the first counted key
       S.keys[#S.keys + 1] = token
     end
+  end
+end
+
+-- which-key (under LazyVim) takes over after one of its prefix keys in normal mode (`g`, `z`,
+-- `<leader>` ...) and as visual or operator-pending mode starts, unless the next key is already
+-- waiting: it reads the following keys itself with getcharstr(), which on_key sees as typed, then
+-- State.execute() feeds them back with `nvim_feedkeys(keys, 'mit')`, the prefix and any count
+-- included. The `t` flag makes on_key see them as typed a second time. Wrap execute() to note
+-- what it feeds as typed, so on_key can pass over that copy. which-key itself is left working:
+-- without it a slow `<leader>` or `gc` would time out, unlike in Emre's own editor.
+local function watch_which_key()
+  if not package.loaded['which-key'] then
+    return
+  end
+  local ok, state = pcall(require, 'which-key.state')
+  if not ok or type(state) ~= 'table' or type(state.execute) ~= 'function' then
+    return
+  end
+  local execute = state.execute
+  state.execute = function(...)
+    local feedkeys = vim.api.nvim_feedkeys
+    vim.api.nvim_feedkeys = function(keys, flags, escape_ks)
+      if S.active and flags:find('t', 1, true) then
+        vim.list_extend(S.refed, format.tokens(keys))
+      end
+      return feedkeys(keys, flags, escape_ks)
+    end
+    local results = { pcall(execute, ...) }
+    vim.api.nvim_feedkeys = feedkeys
+    if not results[1] then
+      error(results[2], 0)
+    end
+    return unpack(results, 2, table.maxn(results))
   end
 end
 
@@ -369,6 +406,7 @@ end
 
 local function setup()
   protect()
+  watch_which_key()
   S.spec = read_spec()
   S.work_win = vim.api.nvim_get_current_win()
   open_strip()
