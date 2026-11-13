@@ -36,11 +36,11 @@ class Store:
     def load(self) -> dict[str, Progress]:
         """The saved progress; empty if there is none. A corrupt file is renamed aside."""
         try:
-            text = self.state_path.read_text(encoding="utf-8")
+            raw = self.state_path.read_bytes()
         except FileNotFoundError:
             return {}
         try:
-            return _decode_state(json.loads(text))
+            return _decode_state(json.loads(raw.decode("utf-8")))
         except (ValueError, _BadShape) as error:
             aside = self._move_aside()
             self.warnings.append(f"saved progress in {self.state_path} was unreadable ({error}); "

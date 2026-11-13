@@ -108,6 +108,23 @@ def test_save_writes_version_and_iso_dates(tmp_path):
     assert data["progress"]["x"]["due"] == "2026-11-27"
     assert [f.name for f in store.state_path.parent.iterdir()] == ["state.json"]
 
+def test_state_with_invalid_utf8_is_moved_aside(tmp_path):
+    store = Store(tmp_path)
+    store.state_path.write_bytes(b"\xff\xfe{garbage")
+    assert store.load() == {}
+    assert list(tmp_path.glob("state.json.corrupt-*")) and store.warnings
+
+def test_journal_and_history_with_invalid_utf8_are_read_tolerantly(tmp_path):
+    store = Store(tmp_path)
+    store.journal_path.write_bytes(b"\xff\xfe{garbage\n" + line("x", "clean").encode() + b"\n")
+    progress = {}
+    assert [e["id"] for e in store.ingest(progress)] == ["x"]
+    assert any("journal" in w for w in store.warnings)
+    with store.history_path.open("ab") as f:
+        f.write(b"\xff\xfe{garbage\n")
+    assert [e["id"] for e in store.read_history()] == ["x"]
+    assert any("history" in w for w in store.warnings)
+
 def test_state_of_the_wrong_shape_is_moved_aside(tmp_path):
     store = Store(tmp_path)
     store.state_path.write_text(json.dumps({"version": 1, "progress": {"x": {"due": "not a date"}}}))
