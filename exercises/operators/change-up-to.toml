@@ -20,7 +20,7 @@ does = "change: delete some text and start typing in its place; it waits for a m
 
 [[solution]]
 keys = "t,"
-does = "the motion: up to the next comma on the line but not including it, so the whole old sum goes and \", ndigits=2)\" stays"
+does = "the motion: up to the next comma on the line but not including it, so the whole old calculation goes and \", ndigits=2)\" stays"
 
 [[solution]]
 keys = "subtotal + tax"
