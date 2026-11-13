@@ -27,19 +27,38 @@ local function last_result(last)
   if last == nil then
     return ' LAST  —'
   end
+  if last.outcome == 'dropped' then
+    return string.format(' LAST  %s dropped %s · undo: vimgym restore %s', SYMBOL.dropped, last.id, last.id)
+  end
   local n = #last.keys
   return string.format(' LAST  %s %s · %d %s · %.1fs    you: %s', SYMBOL[last.outcome] or '',
     WORD[last.outcome] or last.outcome, n, n == 1 and 'key' or 'keys', last.seconds, format.typed(last.keys))
 end
 
 -- view = { index, total, counts = { clean, long, with_solution, dropped },
---          last = { outcome, keys, seconds } | nil, label, goal }
+--          last = { id, outcome, keys, seconds } | nil, label, goal }
 function M.render(view)
   return {
     progress(view.index, view.total) .. '    ' .. counts(view.counts),
     last_result(view.last),
     string.format(' GOAL  %s   [%s]     F1 solution · F2 drop · :q quit', view.goal, view.label),
   }
+end
+
+-- The taught solution, shown under the strip after F1: the keys on one line, then one step per
+-- line with the keys in a column and the explanation after them.
+-- exercise = { solution_line, steps = { { keys, does } } }, keys already in words.
+function M.solution(exercise)
+  local width = 0
+  for _, step in ipairs(exercise.steps) do
+    width = math.max(width, vim.api.nvim_strwidth(step.keys))
+  end
+  local lines = { ' SOLUTION   ' .. exercise.solution_line, '' }
+  for _, step in ipairs(exercise.steps) do
+    local pad = string.rep(' ', width - vim.api.nvim_strwidth(step.keys) + 4)
+    lines[#lines + 1] = '   ' .. step.keys .. pad .. step.does
+  end
+  return lines
 end
 
 return M

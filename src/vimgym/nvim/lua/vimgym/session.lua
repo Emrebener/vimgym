@@ -23,7 +23,9 @@ local S = {
   keys = {}, -- counted keys of the current exercise, as format.tokens gives them
   started_at = nil, -- vim.uv.hrtime() of the first counted key
   active = false, -- an exercise is shown and not yet finished
-  last = nil, -- { outcome, keys, seconds } of the previous exercise
+  helped = false, -- F1 was pressed during the current exercise
+  strip_height = STRIP_HEIGHT, -- grows while a solution is shown
+  last = nil, -- the journal entry of the previous exercise
   counts = { clean = 0, long = 0, with_solution = 0, dropped = 0 }, -- keyed by outcome
   land_on = nil, -- move exercises: { line, byte column } of the target's first character
   quitting = false,
@@ -98,10 +100,11 @@ end
 
 local function fix_strip_height()
   if valid_win(S.strip_win) then
-    vim.api.nvim_win_set_height(S.strip_win, STRIP_HEIGHT)
+    vim.api.nvim_win_set_height(S.strip_win, S.strip_height)
   end
 end
 
+-- The three strip lines, and the solution under them after F1.
 local function render_strip()
   local lines = strip.render({
     index = S.index,
@@ -111,6 +114,10 @@ local function render_strip()
     label = S.current.label,
     goal = S.current.goal,
   })
+  if S.helped then
+    vim.list_extend(lines, strip.solution(S.current))
+  end
+  S.strip_height = #lines
   vim.bo[S.strip_buf].modifiable = true
   vim.api.nvim_buf_set_lines(S.strip_buf, 0, -1, false, lines)
   vim.bo[S.strip_buf].modifiable = false
@@ -155,34 +162,72 @@ end
 
 local load
 
-local function finish()
-  if not S.active then
-    return
+-- F1 and F2 in the work buffer, in normal, insert and visual mode. They leave insert or visual
+-- mode first and then run in normal mode, so the start cursor is not shifted left by leaving
+-- insert mode afterwards. In the pause after an exercise they do nothing.
+local function bind_tool_keys(buf)
+  for key, plug in pairs({ ['<F1>'] = '<Plug>(vimgym-solution)', ['<F2>'] = '<Plug>(vimgym-drop)' }) do
+    vim.keymap.set({ 'n', 'i', 'v' }, key, function()
+      return S.active and '<C-\\><C-n>' .. plug or ''
+    end, { buffer = buf, expr = true, remap = true })
   end
+end
+
+-- End the current exercise with `outcome`: journal it, count it, and take the strip back to its
+-- three lines.
+local function record(outcome, keys, seconds)
   S.active = false
-  local ex = S.current
-  local seconds = S.started_at and (vim.uv.hrtime() - S.started_at) / 1e9 or 0
   local entry = {
     session = S.spec.session,
-    id = ex.id,
-    outcome = #S.keys <= ex.clean_limit and 'clean' or 'long',
-    keys = S.keys,
+    id = S.current.id,
+    outcome = outcome,
+    keys = keys,
     seconds = math.floor(seconds * 100 + 0.5) / 100,
     at = os.date('%Y-%m-%dT%H:%M:%S'),
   }
   append_journal(entry)
-  S.counts[entry.outcome] = S.counts[entry.outcome] + 1
+  S.counts[outcome] = S.counts[outcome] + 1
   S.last = entry
-  vim.defer_fn(function()
-    if S.quitting then
-      return
-    end
-    if S.index < #S.spec.exercises then
-      load(S.index + 1)
-    else
-      quit()
-    end
-  end, S.spec.pause_ms)
+  S.strip_height = STRIP_HEIGHT
+  fix_strip_height()
+end
+
+-- The next exercise, or the end of the session after the last one.
+local function advance()
+  if S.quitting then
+    return
+  end
+  if S.index < #S.spec.exercises then
+    load(S.index + 1)
+  else
+    quit()
+  end
+end
+
+local function finish()
+  if not S.active then
+    return
+  end
+  local ex = S.current
+  local outcome = S.helped and 'with_solution' or (#S.keys <= ex.clean_limit and 'clean' or 'long')
+  local seconds = S.started_at and (vim.uv.hrtime() - S.started_at) / 1e9 or 0
+  record(outcome, S.keys, seconds)
+  vim.defer_fn(advance, S.spec.pause_ms)
+end
+
+-- F1: the exercise again from its start, with the solution shown; it ends "with solution".
+local function show_solution()
+  if S.active then
+    load(S.index, true)
+  end
+end
+
+-- F2: out of rotation for good (undone with `vimgym restore`), and on to the next one at once.
+local function drop()
+  if S.active then
+    record('dropped', {}, 0)
+    advance()
+  end
 end
 
 local function check_goal()
@@ -218,9 +263,11 @@ local function mark_land_on(buf, ex)
   S.land_on = { line, first }
 end
 
-load = function(index)
+-- Show exercise `index` from its start state, in a fresh buffer, with a fresh key count and
+-- timer. `helped`: started again with F1, so the solution is shown.
+load = function(index, helped)
   local ex = S.spec.exercises[index]
-  S.index, S.current = index, ex
+  S.index, S.current, S.helped = index, ex, helped == true
   S.keys, S.started_at, S.land_on = {}, nil, nil
 
   local buf = new_buffer(ex.start, ex.filetype)
@@ -232,6 +279,7 @@ load = function(index)
   S.work_buf = buf
   vim.api.nvim_set_current_win(S.work_win)
   isolate.reset()
+  bind_tool_keys(buf)
 
   local line, column = ex.cursor[1], ex.cursor[2]
   vim.api.nvim_win_set_cursor(S.work_win, { line, byte_column(ex.start[line], column) })
@@ -287,6 +335,8 @@ local function setup()
   vim.api.nvim_create_autocmd('QuitPre',
     { group = group, callback = function() vim.schedule(quit) end })
   vim.on_key(on_key, vim.api.nvim_create_namespace('vimgym_keys'))
+  vim.keymap.set('n', '<Plug>(vimgym-solution)', show_solution)
+  vim.keymap.set('n', '<Plug>(vimgym-drop)', drop)
 
   if #S.spec.exercises == 0 then
     quit()

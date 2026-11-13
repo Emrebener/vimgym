@@ -21,3 +21,17 @@ local helped = strip.render({ index = 2, total = 2, counts = { clean = 0, long =
   last = { outcome = 'with_solution', keys = { 'y', 'y', 'p' }, seconds = 1 }, label = 'core', goal = 'g' })
 assert(helped[1]:find('◐ 1 with solution', 1, true))
 assert(helped[2]:find('◐ with solution · 3 keys', 1, true) and not helped[2]:find('with_solution', 1, true))
+local sol = strip.solution({ solution_line = 'V   j   Enter', steps = {
+  { keys = 'V', does = 'select the whole current line' },
+  { keys = 'j', does = 'stretch the selection one line down' },
+  { keys = 'Enter', does = 'run it' } } })
+assert(sol[1]:find('SOLUTION', 1, true) and sol[1]:find('V   j   Enter', 1, true))
+assert(sol[2] == '')
+assert(sol[3]:find('V', 1, true) and sol[3]:find('select the whole current line', 1, true))
+assert(#sol == 5)
+-- the keys line up in a column, as in the spec's "Showing solutions"
+assert(sol[3]:find('select', 1, true) == sol[5]:find('run it', 1, true))
+-- a dropped exercise says how to undo the drop
+local dropped = strip.render({ index = 2, total = 2, counts = { clean = 0, long = 0, with_solution = 0, dropped = 1 },
+  last = { id = 'prepend-list', outcome = 'dropped', keys = {}, seconds = 0 }, label = 'core', goal = 'g' })
+assert(dropped[2]:find('dropped prepend-list · undo: vimgym restore prepend-list', 1, true))
