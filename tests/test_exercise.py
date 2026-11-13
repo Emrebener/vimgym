@@ -187,3 +187,16 @@ def test_clipboard_register_split_over_two_steps_is_refused(tmp_path):
 def test_other_registers_are_fine(tmp_path):
     text = BASE.replace('keys = "Ac<Esc>"', "keys = '\"ayy\"ap@a\"0p'")
     assert exercise.load_exercise(write(tmp_path, text)).solution[0].keys == '"ayy"ap@a"0p'
+
+# A core exercise is replayed in Vim too, which gets only keys vimgym can encode.
+@pytest.mark.parametrize("keys, name", [("x<Up>", "<Up>"), ("<Del>", "<Del>"), ("<C-]>", "<C-]>")])
+def test_core_exercise_with_a_key_vim_cannot_be_sent_is_refused(tmp_path, keys, name):
+    text = BASE.replace('keys = "Ac<Esc>"', f"keys = '{keys}'")
+    with pytest.raises(exercise.ExerciseError) as err:
+        exercise.load_exercise(write(tmp_path, text))
+    assert name in err.value.message and "step 1" in err.value.message
+
+def test_lazyvim_exercise_may_use_any_key_name(tmp_path):
+    text = BASE.replace('label = "core"', 'label = "lazyvim"').replace(
+        'keys = "Ac<Esc>"', "keys = 'x<Up>'")
+    assert exercise.load_exercise(write(tmp_path, text)).solution[0].keys == "x<Up>"

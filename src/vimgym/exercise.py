@@ -140,6 +140,8 @@ def _build(path: Path, data: dict) -> Exercise:
     if label != "lazyvim" and _uses_label(solution + also):
         raise _Problem(f"{keys.LABEL} in keys is allowed only on lazyvim exercises")
     _refuse_clipboard(solution, also)
+    if label == "core":
+        _check_vim_keys(solution, also)
 
     target = land_on = None
     if kind == "edit":
@@ -248,6 +250,20 @@ def _refuse_clipboard(solution: list[Step], also: list[Step]) -> None:
                 raise _Problem(f"[[{name}]] step {number}: {first}{second} is the system "
                                f"clipboard; exercises must not touch it (use a named "
                                f"register such as {first}a)")
+
+
+def _check_vim_keys(solution: list[Step], also: list[Step]) -> None:
+    """A core exercise is replayed in Vim as well (`check`), which gets only the keys
+    `keys.to_bytes` can encode."""
+    for name, steps in (("solution", solution), ("also", also)):
+        for number, step in enumerate(steps, 1):
+            try:
+                keys.to_bytes(step.keys)
+            except ValueError as error:
+                raise _Problem(f"[[{name}]] step {number}: {error}; a core exercise is also "
+                               f"replayed in Vim, which can be sent only <Esc>, <CR>, <Tab>, "
+                               f"<Space>, <BS>, <C-a> to <C-z>, <lt>, <bar> and <bslash>") \
+                    from None
 
 
 def _uses_label(steps: list[Step]) -> bool:

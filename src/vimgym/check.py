@@ -223,7 +223,7 @@ def _judge(ex: Exercise, nvim: dict) -> CheckResult:
             continue
         try:
             problem = missed(ex, replay_vim(ex, steps, nvim["options"]))
-        except ReplayError as error:
+        except (ReplayError, ValueError) as error:   # ValueError: a key Vim cannot be sent
             problem = str(error)
         if problem:
             messages.append(f"{which} in Vim: {problem}")

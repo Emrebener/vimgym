@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import subprocess
 import tomllib
@@ -405,3 +406,13 @@ def test_cli_check_unknown_id(cli_env, monkeypatch, capsys):
     monkeypatch.setattr(check, "replay_nvim", perfect_nvim)
     assert cli.main(["check", "nope"]) == 1
     assert "nope" in capsys.readouterr().out
+
+# A core exercise that slipped past loading with a key Vim cannot be sent fails on its own.
+def test_unencodable_key_fails_one_exercise_not_the_check(tmp_path, monkeypatch):
+    monkeypatch.setattr(check, "replay_nvim", perfect_nvim)
+    good = one(make(tmp_path / "a", "good"))
+    bad = dataclasses.replace(one(make(tmp_path / "b", "bad")), solution=steps("<Del>"))
+    library = Library(exercises={"good": good, "bad": bad})
+    results = {r.id: r for r in check.run(library, [])}
+    assert results["good"].ok
+    assert not results["bad"].ok and "<Del>" in results["bad"].messages[0]
