@@ -19,5 +19,6 @@ dev = ["pytest"]
 testpaths = ["tests"]
 markers = [
     "e2e: end-to-end tests driven through tmux",
+    # Skipped unless VIMGYM_REALCONFIG=1 (tests/e2e/conftest.py): they start the real editor.
     "realconfig: tests that need Emre's real LazyVim config",
 ]
