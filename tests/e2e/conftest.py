@@ -15,8 +15,9 @@ FIXTURES = Path(__file__).parents[1] / "fixtures" / "exercises"
 class Gym:
     """Starts vimgym sessions in tmux against the fixture library and a temporary state dir."""
 
-    def __init__(self, tmp_path: Path):
+    def __init__(self, tmp_path: Path, clean: bool = True):
         self.tmp_path = tmp_path
+        self.clean = clean
         self.state_dir = tmp_path / "state"
         self._started: list[Tmux] = []
 
@@ -26,9 +27,10 @@ class Gym:
         env = {
             "VIMGYM_STATE_DIR": str(self.state_dir),
             "VIMGYM_EXERCISES": str(FIXTURES),
-            "VIMGYM_NVIM_CLEAN": "1",
             "TMPDIR": str(temp),          # session files land here even if the session is killed
         }
+        if self.clean:
+            env["VIMGYM_NVIM_CLEAN"] = "1"
         command = shlex.join([sys.executable, "-m", "vimgym.session_dev", *args])
         t = Tmux()
         self._started.append(t)
@@ -51,5 +53,18 @@ def gym(tmp_path):
         if shutil.which(tool) is None:
             pytest.skip(f"{tool} is not installed")
     g = Gym(tmp_path)
+    yield g
+    g.close()
+
+
+@pytest.fixture
+def real_gym(tmp_path):
+    """Like `gym`, but Neovim runs with Emre's real LazyVim config."""
+    if not (Path.home() / ".config" / "nvim" / "lazyvim.json").is_file():
+        pytest.skip("~/.config/nvim is not a LazyVim config")
+    for tool in ("tmux", "nvim", "wl-paste"):
+        if shutil.which(tool) is None:
+            pytest.skip(f"{tool} is not installed")
+    g = Gym(tmp_path, clean=False)
     yield g
     g.close()

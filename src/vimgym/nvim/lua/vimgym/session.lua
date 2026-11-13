@@ -123,10 +123,12 @@ local function render_strip()
   vim.bo[S.strip_buf].modifiable = false
 end
 
+-- The strip and the target pane are not focusable, so flash labels nothing in them and `<C-w>w`
+-- skips them; a WinEnter autocmd (setup) sends the cursor back if `<C-w>k` gets in anyway.
 local function open_strip()
   S.strip_buf = vim.api.nvim_create_buf(false, true)
   S.strip_win = vim.api.nvim_open_win(S.strip_buf, false,
-    { split = 'above', win = -1, height = STRIP_HEIGHT })
+    { split = 'above', win = -1, height = STRIP_HEIGHT, focusable = false })
   local wo = vim.wo[S.strip_win]
   wo.winfixheight = true
   wo.wrap = false
@@ -153,7 +155,8 @@ local function show_target(ex)
   if valid_win(S.target_win) then
     vim.api.nvim_win_set_buf(S.target_win, buf)
   else
-    S.target_win = vim.api.nvim_open_win(buf, false, { split = 'right', win = S.work_win })
+    S.target_win = vim.api.nvim_open_win(buf, false,
+      { split = 'right', win = S.work_win, focusable = false })
   end
   vim.wo[S.target_win].winbar = 'TARGET  (read-only)' -- window options follow the buffer
   S.target_buf = buf
@@ -162,14 +165,25 @@ end
 
 local load
 
+-- Leave insert, visual or operator-pending mode, then run `plug` in normal mode. The escape is
+-- fed without remapping, so no mapping in the user's config can change it; only the `<Plug>`
+-- key needs remapping. Both go in front of any typeahead ('i', so the second is fed first).
+-- Fed keys are not typed, so the key counter never sees them.
+local function in_normal_mode(plug)
+  vim.api.nvim_feedkeys(vim.keycode(plug), 'mi', false)
+  vim.api.nvim_feedkeys(vim.keycode('<C-\\><C-n>'), 'ni', false)
+end
+
 -- F1 and F2 in the work buffer, in normal, insert and visual mode. They leave insert or visual
 -- mode first and then run in normal mode, so the start cursor is not shifted left by leaving
 -- insert mode afterwards. In the pause after an exercise they do nothing.
 local function bind_tool_keys(buf)
   for key, plug in pairs({ ['<F1>'] = '<Plug>(vimgym-solution)', ['<F2>'] = '<Plug>(vimgym-drop)' }) do
     vim.keymap.set({ 'n', 'i', 'v' }, key, function()
-      return S.active and '<C-\\><C-n>' .. plug or ''
-    end, { buffer = buf, expr = true, remap = true })
+      if S.active then
+        in_normal_mode(plug)
+      end
+    end, { buffer = buf })
   end
 end
 
@@ -218,7 +232,7 @@ local function finish()
     if vim.api.nvim_get_mode().mode == 'n' then
       advance()
     else
-      vim.api.nvim_feedkeys(vim.keycode('<C-\\><C-n><Plug>(vimgym-next)'), 'm', false)
+      in_normal_mode('<Plug>(vimgym-next)')
     end
   end, S.spec.pause_ms)
 end
@@ -279,7 +293,8 @@ load = function(index, helped)
   S.keys, S.started_at, S.land_on = {}, nil, nil
 
   local buf = new_buffer(ex.start, ex.filetype)
-  -- The first time, the work pane still shows the placeholder file from the command line.
+  -- The first time, the work pane still shows the placeholder file from the command line. Wiping
+  -- it leaves no named normal buffer, so persistence.nvim finds nothing to save a session for.
   local old = vim.api.nvim_win_get_buf(S.work_win)
   vim.api.nvim_win_set_buf(S.work_win, buf)
   vim.wo[S.work_win].winbar = 'YOUR TEXT' -- window options follow the buffer; set it again
@@ -331,13 +346,34 @@ local function on_key(_, typed)
   end
 end
 
+-- Keep the session from touching the user's real editor state (see "Protecting the real editor"
+-- in the design). Runs after LazyVim's VeryLazy, which would otherwise restore `clipboard`.
+local function protect()
+  vim.o.clipboard = '' -- yanks and deletes stay out of the system clipboard
+  -- persistence.nvim saves a session for the working directory on exit; it is not there under
+  -- `--clean`, hence the pcall.
+  pcall(function() require('persistence').stop() end)
+  vim.o.showtabline = 0 -- bufferline's tab line; there are no listed buffers to show anyway
+end
+
+-- The strip or the target pane was entered (`<C-w>k`, a mouse click): back to the work pane at
+-- once. Not scheduled: keys already typed after `<C-w>k` would run in the strip first.
+local function stay_in_work_pane()
+  local win = vim.api.nvim_get_current_win()
+  if (win == S.strip_win or win == S.target_win) and valid_win(S.work_win) then
+    vim.api.nvim_set_current_win(S.work_win)
+  end
+end
+
 local function setup()
+  protect()
   S.spec = read_spec()
   S.work_win = vim.api.nvim_get_current_win()
   open_strip()
 
   vim.api.nvim_set_hl(0, 'VimgymTarget', { default = true, link = 'IncSearch' })
   local group = vim.api.nvim_create_augroup('vimgym_session', { clear = true })
+  vim.api.nvim_create_autocmd('WinEnter', { group = group, callback = stay_in_work_pane })
   vim.api.nvim_create_autocmd({ 'WinNew', 'WinClosed', 'WinResized', 'VimResized' },
     { group = group, callback = function() vim.schedule(fix_strip_height) end })
   vim.api.nvim_create_autocmd('QuitPre',
@@ -354,11 +390,22 @@ local function setup()
   end
 end
 
+-- Under lazy.nvim, wait until it has fired `User VeryLazy`: LazyVim's keymaps and plugins are
+-- in place then, and it has restored `clipboard`, which protect() must clear after that.
+local function after_config()
+  if package.loaded['lazy'] and not vim.g.did_very_lazy then
+    vim.api.nvim_create_autocmd('User', { pattern = 'VeryLazy', once = true,
+      callback = function() vim.schedule(setup) end })
+  else
+    vim.schedule(setup)
+  end
+end
+
 function M.start()
   if vim.v.vim_did_enter == 1 then
-    vim.schedule(setup)
+    after_config()
   else
-    vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = function() vim.schedule(setup) end })
+    vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = after_config })
   end
 end
 

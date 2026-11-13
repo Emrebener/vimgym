@@ -52,7 +52,8 @@ def nvim_command(spec_path: Path, work_file: Path) -> list[str]:
     command = ["nvim", "-n", "-i", "NONE"]
     if os.environ.get("VIMGYM_NVIM_CLEAN") == "1":
         command.append("--clean")
-    command += ["--cmd", f"set rtp^={paths.nvim_runtime()}",
+    # After the config (`-c`, not `--cmd`): lazy.nvim resets 'runtimepath' while it starts.
+    command += ["-c", f"set rtp^={paths.nvim_runtime()}",
                 "-c", "lua require('vimgym.session').start()",
                 str(work_file)]
     return command
