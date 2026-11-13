@@ -2,6 +2,7 @@
 -- back to back, appends each outcome to the journal the moment it happens, then quits.
 local format = require('vimgym.format')
 local isolate = require('vimgym.isolate')
+local protection = require('vimgym.protect')
 local strip = require('vimgym.strip')
 
 local M = {}
@@ -346,13 +347,9 @@ local function on_key(_, typed)
   end
 end
 
--- Keep the session from touching the user's real editor state (see "Protecting the real editor"
--- in the design). Runs after LazyVim's VeryLazy, which would otherwise restore `clipboard`.
+-- Runs after LazyVim's VeryLazy, which would otherwise restore `clipboard`.
 local function protect()
-  vim.o.clipboard = '' -- yanks and deletes stay out of the system clipboard
-  -- persistence.nvim saves a session for the working directory on exit; it is not there under
-  -- `--clean`, hence the pcall.
-  pcall(function() require('persistence').stop() end)
+  protection.apply()
   vim.o.showtabline = 0 -- bufferline's tab line; there are no listed buffers to show anyway
 end
 

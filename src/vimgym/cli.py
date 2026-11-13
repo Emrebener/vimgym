@@ -1,4 +1,5 @@
-"""The `vimgym` command: run a practice session, list the exercises, restore a dropped one.
+"""The `vimgym` command: run a practice session, list the exercises, restore a dropped one,
+check the exercises.
 
 Every command first loads the library and the saved state and folds any journal left by an
 earlier session into the state, so nothing a session finished is ever left unsaved.
@@ -11,7 +12,7 @@ import shutil
 import sys
 from datetime import date
 
-from vimgym import paths, schedule, session
+from vimgym import check, paths, schedule, session
 from vimgym.exercise import Library, load_library
 from vimgym.schedule import Progress, UnknownSelector
 from vimgym.state import Store
@@ -20,7 +21,8 @@ DEFAULT_COUNT = 8
 USAGE = """\
 vimgym [selector ...] [-n COUNT]
        vimgym list
-       vimgym restore <id>"""
+       vimgym restore <id>
+       vimgym check [id ...]"""
 
 
 def _count(text: str) -> int:
@@ -43,6 +45,14 @@ def _parser(command: str | None) -> argparse.ArgumentParser:
             prog="vimgym restore", description="Put a dropped exercise back into rotation.")
         parser.add_argument("id", help="the exercise id")
         return parser
+    if command == "check":
+        parser = argparse.ArgumentParser(
+            prog="vimgym check",
+            description="Replay each exercise's solution and alternative in Neovim with your "
+                        "config, and core exercises in Vim too, and confirm they reach the goal.")
+        parser.add_argument("ids", nargs="*", metavar="id",
+                            help="exercise ids to check (default: all)")
+        return parser
     parser = argparse.ArgumentParser(
         prog="vimgym", usage=USAGE,
         description="Practise Vim in real Neovim. With no selector, the exercises that most "
@@ -59,7 +69,7 @@ def main(argv: list[str] | None = None, *, today: date | None = None,
          rng: random.Random | None = None) -> int:
     """Run one command; returns the exit status. `today` and `rng` are for tests."""
     argv = sys.argv[1:] if argv is None else list(argv)
-    command = argv[0] if argv and argv[0] in ("list", "restore") else None
+    command = argv[0] if argv and argv[0] in ("list", "restore", "check") else None
     args = _parser(command).parse_args(argv[1:] if command else argv)
     today = today or date.today()
     rng = rng or random.Random()
@@ -78,6 +88,8 @@ def main(argv: list[str] | None = None, *, today: date | None = None,
         return 0
     if command == "restore":
         return _restore(store, progress, library, args.id)
+    if command == "check":
+        return _check(library, args.ids)
 
     try:
         chosen = schedule.pick(library, _known(progress, library), args.selectors, args.count,
@@ -156,3 +168,25 @@ def _restore(store: Store, progress: dict[str, Progress], library: Library, ex_i
     _save(store, progress, library)
     print(f"{ex_id} is back in rotation")
     return 0
+
+
+def _check(library: Library, ids: list[str]) -> int:
+    """Exit status 0 only when no exercise failed and the library has no problems (printed by
+    `main` already, one per line)."""
+    if shutil.which("nvim") is None:
+        print("vimgym: Neovim (nvim) is not on PATH; it is needed to check exercises",
+              file=sys.stderr)
+        return 1
+    results = check.run(library, ids)
+    failed = [r for r in results if not r.ok]
+    skipped = [r.id for r in results if r.skipped]
+    for r in failed:
+        print(f"FAIL {r.id}: {'; '.join(r.messages)}")
+    if skipped:
+        print(f"skipped (flash label, cannot be replayed): {', '.join(skipped)}")
+    passed = len(results) - len(failed) - len(skipped)
+    print(f"{len(results)} checked: {passed} passed, {len(failed)} failed, "
+          f"{len(skipped)} skipped")
+    if library.problems:
+        print(f"{len(library.problems)} exercise file problem(s), listed above")
+    return 1 if failed or library.problems else 0

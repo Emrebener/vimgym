@@ -1,4 +1,3 @@
-import os
 import shlex
 import shutil
 import sys
@@ -60,13 +59,6 @@ def gym(tmp_path):
     g = Gym(tmp_path)
     yield g
     g.close()
-
-
-def pytest_runtest_setup(item):
-    # Every real-config start is a start of Emre's own editor: it appends to his Neovim logs and
-    # can trigger lazy.nvim's update check. So those tests run only when asked for.
-    if item.get_closest_marker("realconfig") and os.environ.get("VIMGYM_REALCONFIG") != "1":
-        pytest.skip("real-config test; set VIMGYM_REALCONFIG=1 to run it")
 
 
 @pytest.fixture
