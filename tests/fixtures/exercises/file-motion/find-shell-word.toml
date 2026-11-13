@@ -1,0 +1,22 @@
+title = "Jump to a word in a shell script"
+label = "core"
+kind = "move"
+goal = 'Put the cursor on "backup".'
+cursor = [1, 1]
+filetype = "sh"
+start = '''
+#!/bin/sh
+set -eu
+dir="$HOME/notes"
+tar -czf "$dir.tar.gz" "$dir"
+echo "backup done"
+'''
+land_on = [5, 7, 6]
+
+[[solution]]
+keys = "/bac"
+does = "search forward for the first letters of the word"
+
+[[solution]]
+keys = "<CR>"
+does = "jump to the first match"

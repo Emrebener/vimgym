@@ -13,7 +13,7 @@ def tree_digest(root: Path) -> str:
 def clipboard() -> bytes:
     return subprocess.run(["wl-paste", "--no-newline"], capture_output=True).stdout
 
-def probe(t, out: Path, lua: str):
+def probe(t, out: Path, lua: str, timeout: float = 10):
     """Evaluate the Lua expression `lua` inside the running session, from its command line.
 
     The value comes back through a JSON file, not the screen: noice draws command output in a
@@ -21,7 +21,7 @@ def probe(t, out: Path, lua: str):
     """
     t.send(":"); t.type(f"lua vim.fn.writefile({{vim.json.encode({lua})}}, {json.dumps(str(out))})")
     t.send("Enter")
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + timeout
     while not out.exists():
         if time.monotonic() > deadline:
             raise AssertionError(f"the probe wrote nothing. Screen:\n{t.screen()}")
@@ -118,11 +118,21 @@ def test_f1_shows_the_solution(real_gym):
     t.wait_gone()
     assert real_gym.journal()[0]["outcome"] == "with_solution"
 
+# find-shell-word sets filetype `sh`; Emre's config attaches bashls to that (LazyVim's util.dot
+# extra, server installed by Mason). The control buffer, a normal buffer of the same filetype in
+# the same session, proves a server really does start, so the check on the exercise can fail.
 def test_no_language_server_in_an_exercise_with_a_filetype(real_gym, tmp_path):
-    t = real_gym.run("find-timeout")
+    t = real_gym.run("find-shell-word")
     t.wait_for("GOAL", timeout=20)
-    time.sleep(3)                                       # time for a server to attach
-    state = probe(t, tmp_path / "lsp.json", "{ filetype = vim.bo.filetype,"
-                  " clients = #vim.lsp.get_clients({ bufnr = 0 }), diagnostics = #vim.diagnostic.get(0) }")
-    assert state == {"filetype": "python", "clients": 0, "diagnostics": 0}
+    state = probe(t, tmp_path / "lsp.json", """(function()
+        local control = vim.api.nvim_create_buf(false, false)
+        vim.bo[control].filetype = 'sh'
+        vim.wait(15000, function() return #vim.lsp.get_clients({ bufnr = control }) > 0 end, 100)
+        local servers = vim.tbl_map(function(c) return c.name end,
+          vim.lsp.get_clients({ bufnr = control }))
+        vim.api.nvim_buf_delete(control, { force = true })
+        return { filetype = vim.bo.filetype, control = servers,
+          clients = #vim.lsp.get_clients({ bufnr = 0 }), diagnostics = #vim.diagnostic.get(0) }
+      end)()""".replace("\n", " "), timeout=25)
+    assert state == {"filetype": "sh", "control": ["bashls"], "clients": 0, "diagnostics": 0}
     t.send(":", "q", "Enter"); t.wait_gone()

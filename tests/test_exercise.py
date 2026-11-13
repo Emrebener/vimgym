@@ -21,7 +21,7 @@ def test_loads_move_exercise():
 def test_library_collects_everything():
     lib = exercise.load_library(FIX)
     assert set(lib.exercises) == {"prepend-list", "age-column", "find-timeout", "duplicate-line",
-                                  "find-arrow"}
+                                  "find-arrow", "find-shell-word"}
     assert lib.problems == []
     assert lib.topics() == ["file-motion", "line-motion", "substitution", "visual", "yank-put"]
 
