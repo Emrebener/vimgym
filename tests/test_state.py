@@ -1,0 +1,116 @@
+import json
+from datetime import date
+from vimgym import schedule as s
+from vimgym.state import Store
+
+def line(id, outcome, at="2026-11-13T10:00:00", keys=("a", "b")):
+    return json.dumps({"session": "S1", "id": id, "outcome": outcome, "keys": list(keys), "seconds": 1.5, "at": at})
+
+def test_round_trip(tmp_path):
+    store = Store(tmp_path)
+    p = s.record(s.Progress(), s.CLEAN, date(2026, 11, 13), keys=2, seconds=1.5)
+    store.save({"x": p}, known_ids={"x"})
+    assert Store(tmp_path).load() == {"x": p}
+
+def test_missing_files_mean_empty(tmp_path):
+    store = Store(tmp_path / "nope")
+    assert store.load() == {} and store.read_journal() == []
+
+def test_ingest_applies_and_empties_journal(tmp_path):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean") + "\n" + line("y", "with_solution") + "\n")
+    progress = {}
+    entries = store.ingest(progress)
+    assert [e["id"] for e in entries] == ["x", "y"]
+    assert progress["x"].interval == 14 and progress["x"].attempts[0]["keys"] == 2
+    assert progress["y"].interval == 1
+    assert store.read_journal() == []
+
+def test_ingest_uses_the_entry_date_not_today(tmp_path):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean", at="2026-10-01T09:00:00") + "\n")
+    progress = {}; store.ingest(progress)
+    assert progress["x"].last_attempt == date(2026, 10, 1)
+
+def test_truncated_last_journal_line_is_skipped(tmp_path):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "clean") + "\n" + line("y", "clean")[:25])
+    progress = {}
+    assert [e["id"] for e in store.ingest(progress)] == ["x"]
+    assert any("journal" in w for w in store.warnings)
+
+def test_corrupt_state_is_moved_aside(tmp_path):
+    store = Store(tmp_path)
+    store.state_path.write_text("{ not json")
+    assert store.load() == {}
+    assert list(tmp_path.glob("state.json.corrupt-*")) and store.warnings
+
+def test_save_prunes_unknown_ids_but_never_everything(tmp_path):
+    store = Store(tmp_path)
+    p = s.record(s.Progress(), s.CLEAN, date(2026, 11, 13), keys=2, seconds=1.0)
+    store.save({"x": p, "gone": p}, known_ids={"x"})
+    assert set(store.load()) == {"x"}
+    store.save({"x": p}, known_ids=set())          # library failed to load: keep what we have
+    assert set(store.load()) == {"x"}
+
+def test_save_keeps_everything_when_no_saved_id_is_known(tmp_path):
+    store = Store(tmp_path)
+    p = s.record(s.Progress(), s.CLEAN, date(2026, 11, 13), keys=2, seconds=1.0)
+    store.save({"x": p, "y": p}, known_ids={"other"})   # wrong library loaded
+    assert set(store.load()) == {"x", "y"}
+
+def test_dropped_survives_round_trip(tmp_path):
+    store = Store(tmp_path)
+    store.save({"x": s.Progress(dropped=True)}, known_ids={"x"})
+    assert store.load()["x"].dropped
+
+def test_ingest_keeps_every_batch_in_history(tmp_path):
+    store = Store(tmp_path)
+    assert store.history_path == tmp_path / "history.jsonl"
+    progress = {}
+    store.journal_path.write_text(line("x", "clean", keys=("d", "w")) + "\n")
+    store.ingest(progress)
+    assert store.read_journal() == []
+    store.journal_path.write_text(line("y", "long") + "\n" + line("x", "clean", at="2026-11-27T10:00:00") + "\n")
+    store.ingest(progress)
+    assert store.read_journal() == []
+    history = store.read_history()
+    assert [(e["id"], e["at"]) for e in history] == [
+        ("x", "2026-11-13T10:00:00"), ("y", "2026-11-13T10:00:00"), ("x", "2026-11-27T10:00:00")]
+    assert history[0]["keys"] == ["d", "w"] and history[0]["session"] == "S1"
+    assert len(progress["x"].attempts) == 2
+
+def test_unparseable_entries_are_skipped_and_kept_out_of_history(tmp_path):
+    store = Store(tmp_path)
+    no_seconds = json.dumps({"session": "S1", "id": "z", "outcome": "clean", "keys": [], "at": "2026-11-13T10:00:00"})
+    store.journal_path.write_text("\n".join([
+        "[1, 2]", line("bad", "great"), no_seconds, line("x", "clean"), "",
+    ]) + "\n")
+    progress = {}
+    assert [e["id"] for e in store.ingest(progress)] == ["x"]
+    assert set(progress) == {"x"}
+    assert len([w for w in store.warnings if "journal" in w]) == 1
+    assert [e["id"] for e in store.read_history()] == ["x"]
+
+def test_ingest_records_a_dropped_entry(tmp_path):
+    store = Store(tmp_path)
+    store.journal_path.write_text(line("x", "dropped", keys=()) + "\n")
+    progress = {}
+    store.ingest(progress)
+    assert progress["x"].dropped and progress["x"].attempts == []
+
+def test_save_writes_version_and_iso_dates(tmp_path):
+    store = Store(tmp_path / "new" / "dir")
+    p = s.record(s.Progress(), s.CLEAN, date(2026, 11, 13), keys=2, seconds=1.5)
+    store.save({"x": p}, known_ids={"x"})
+    data = json.loads(store.state_path.read_text())
+    assert data["version"] == 1
+    assert data["progress"]["x"]["due"] == "2026-11-27"
+    assert [f.name for f in store.state_path.parent.iterdir()] == ["state.json"]
+
+def test_state_of_the_wrong_shape_is_moved_aside(tmp_path):
+    store = Store(tmp_path)
+    store.state_path.write_text(json.dumps({"version": 1, "progress": {"x": {"due": "not a date"}}}))
+    assert store.load() == {}
+    assert list(tmp_path.glob("state.json.corrupt-*")) and store.warnings
+    assert not store.state_path.exists()
