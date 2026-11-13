@@ -27,7 +27,7 @@ does = "start recording: from now on every key you type is also saved in registe
 
 [[solution]]
 keys = "^"
-does = "go to the first character of the line; this makes the recording work wherever the cursor is on the line when it is played back"
+does = "go to the first non-blank character of the line, the p of print after the indent; this makes the recording work wherever the cursor is on the line when it is played back"
 
 [[solution]]
 keys = "el"

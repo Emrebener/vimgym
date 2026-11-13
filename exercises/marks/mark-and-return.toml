@@ -1,54 +1,49 @@
 title = "Mark a spot and come back to it"
 label = "core"
 kind = "edit"
-goal = "Pass the timeout setting from the top of the file to session.get: timeout= should be followed by its name."
-cursor = [8, 40]
-filetype = "python"
+goal = "Complete the rollback command: put the commit of the release before v1.4.2 right after rollback.sh."
+cursor = [8, 14]
 start = '''
-API_URL = "https://api.example.org/v2"
-TIMEOUT_SECONDS = 15
-MAX_RETRIES = 4
+releases
+v1.4.0 deployed 4f9c2e1a7b
+v1.4.1 deployed 7d03b6ce19
+v1.4.2 deployed b81e5f9042
 
+v1.4.2 breaks checkout, so roll back to the release before it:
 
-def fetch(session, path):
-    url = API_URL + path
-    response = session.get(url, timeout=)
-    response.raise_for_status()
-    return response.json()
+./rollback.sh  --restart-workers
 '''
 target = '''
-API_URL = "https://api.example.org/v2"
-TIMEOUT_SECONDS = 15
-MAX_RETRIES = 4
+releases
+v1.4.0 deployed 4f9c2e1a7b
+v1.4.1 deployed 7d03b6ce19
+v1.4.2 deployed b81e5f9042
 
+v1.4.2 breaks checkout, so roll back to the release before it:
 
-def fetch(session, path):
-    url = API_URL + path
-    response = session.get(url, timeout=TIMEOUT_SECONDS)
-    response.raise_for_status()
-    return response.json()
+./rollback.sh 7d03b6ce19 --restart-workers
 '''
 
 [[solution]]
 keys = "ma"
-does = "set mark a on the exact character the cursor is on, the = after timeout"
+does = "set mark a on the exact character the cursor is on, the first space after rollback.sh"
 
 [[solution]]
-keys = "2G"
-does = "jump to line 2, where the setting is defined"
+keys = "5k"
+does = "move up 5 lines, to the v1.4.1 line (the side column counts them for you). An ordinary move like this is not a jump, so Ctrl-o or two backticks could not bring you back"
 
 [[solution]]
-keys = "0"
-does = "go to the start of that line, onto the name (Neovim keeps the column when it jumps to a line by number, so the cursor may not be there yet)"
+keys = "$"
+does = "go to the end of the line, onto the commit"
 
 [[solution]]
 keys = "yiw"
-does = "copy (yank) the word under the cursor, TIMEOUT_SECONDS"
+does = "copy (yank) the word under the cursor, the commit"
 
 [[solution]]
 keys = '`a'
-does = "backtick and a: jump back to mark a, to the exact line and character you marked"
+does = "backtick and a: jump straight back to mark a, to the exact line and character you marked, however you moved away"
 
 [[solution]]
 keys = "p"
-does = "put the copied name after the cursor, right after the ="
+does = "put the copied commit after the cursor"

@@ -5,28 +5,28 @@ goal = "Skip the clean-up step for now: comment out its four lines, from the fir
 cursor = [5, 1]
 filetype = "sh"
 start = '''
-#!/bin/sh
-set -eu
+# render.sh: bounce the session, then tidy up
+SESSION="$HOME/Music/sessions/night-drive"
 
 echo "Cleaning old renders..."
-find ~/Music/renders -name '*.wav' -mtime +30 -print
-find ~/Music/renders -name '*.wav' -mtime +30 -delete
-du -sh ~/Music/renders
+find "$SESSION/renders" -name '*.wav' -mtime +30 -print
+find "$SESSION/renders" -name '*.wav' -mtime +30 -delete
+du -sh "$SESSION/renders"
 
 echo "Exporting stems..."
-./export-stems.sh --format flac
+./export-stems.sh "$SESSION" --format flac
 '''
 target = '''
-#!/bin/sh
-set -eu
+# render.sh: bounce the session, then tidy up
+SESSION="$HOME/Music/sessions/night-drive"
 
 # echo "Cleaning old renders..."
-# find ~/Music/renders -name '*.wav' -mtime +30 -print
-# find ~/Music/renders -name '*.wav' -mtime +30 -delete
-# du -sh ~/Music/renders
-#
+# find "$SESSION/renders" -name '*.wav' -mtime +30 -print
+# find "$SESSION/renders" -name '*.wav' -mtime +30 -delete
+# du -sh "$SESSION/renders"
+
 echo "Exporting stems..."
-./export-stems.sh --format flac
+./export-stems.sh "$SESSION" --format flac
 '''
 
 [[solution]]
@@ -34,5 +34,5 @@ keys = "gc"
 does = "start Neovim's comment command; it waits to be told which lines"
 
 [[solution]]
-keys = "ap"
-does = "a paragraph: the block of lines around the cursor plus the empty line after it. The four lines get #, the comment marker for shell scripts, and the empty line gets a lone #"
+keys = "ip"
+does = "inner paragraph: the block of lines around the cursor, without the empty lines around it. Each of the four lines gets #, the comment marker for shell scripts"

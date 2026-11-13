@@ -1,28 +1,23 @@
 title = "Replay a recorded edit on the next lines"
 label = "core"
 kind = "edit"
-goal = 'Turn the four column names into strings: each should read "name", with quotes and a comma.'
-cursor = [2, 3]
-filetype = "javascript"
+goal = 'Finish turning the settings into a dict literal: each name=value line should read "name": value.'
+cursor = [2, 5]
 start = '''
-const columns = [
-  title
-  artist
-  bpm
-  key
-];
-
-export default columns;
+DATABASE = {
+    host="db.internal",
+    port=5432,
+    user="shop",
+    sslmode="require",
+}
 '''
 target = '''
-const columns = [
-  "title",
-  "artist",
-  "bpm",
-  "key",
-];
-
-export default columns;
+DATABASE = {
+    "host": "db.internal",
+    "port": 5432,
+    "user": "shop",
+    "sslmode": "require",
+}
 '''
 
 [[solution]]
@@ -31,15 +26,19 @@ does = "start recording: from now on every key you type is also saved in registe
 
 [[solution]]
 keys = 'I"<Esc>'
-does = "type a quote at the start of the line and go back to normal mode"
+does = "type a quote before the name: I inserts before the first non-blank character, after the indent; then go back to normal mode"
 
 [[solution]]
-keys = 'A",<Esc>'
-does = "type a quote and a comma at the end of the line and go back to normal mode"
+keys = 'ea":<Esc>'
+does = "jump to the end of the name, however long it is, and type a quote and a colon after it"
+
+[[solution]]
+keys = "lr<Space>"
+does = "move onto the = and replace it with a space"
 
 [[solution]]
 keys = "j"
-does = "move down to the next name, so that each playback ends where the next one must start"
+does = "move down to the next setting, so that each playback ends where the next one must start"
 
 [[solution]]
 keys = "q"
@@ -47,4 +46,4 @@ does = "stop recording; register a now holds the edit and the move down"
 
 [[solution]]
 keys = "3@a"
-does = "play back register a three times, once for each of the three names left"
+does = "play back register a three times, once for each of the three settings left"

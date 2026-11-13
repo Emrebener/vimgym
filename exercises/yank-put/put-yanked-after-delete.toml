@@ -1,48 +1,64 @@
 title = "Put a yanked line after deleting another"
 label = "core"
 kind = "edit"
-goal = "Give the badge the same font-family line as the button, in place of its own."
-cursor = [2, 3]
-filetype = "css"
+goal = "Make nas and backup log in with the same IdentityFile line as studio, in place of their own."
+cursor = [2, 5]
+filetype = "sshconfig"
 start = '''
-.button {
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-  padding: 6px 12px;
-}
+Host studio
+    IdentityFile ~/.ssh/id_ed25519
+    HostName 192.168.1.20
 
-.badge {
-  font-family: serif;
-  padding: 2px 6px;
-}
+Host nas
+    IdentityFile ~/.ssh/id_rsa
+    HostName 192.168.1.30
+
+Host backup
+    IdentityFile ~/.ssh/old_key
+    HostName backup.example.org
 '''
 target = '''
-.button {
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-  padding: 6px 12px;
-}
+Host studio
+    IdentityFile ~/.ssh/id_ed25519
+    HostName 192.168.1.20
 
-.badge {
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-  padding: 2px 6px;
-}
+Host nas
+    IdentityFile ~/.ssh/id_ed25519
+    HostName 192.168.1.30
+
+Host backup
+    IdentityFile ~/.ssh/id_ed25519
+    HostName backup.example.org
 '''
 
 [[solution]]
 keys = "yy"
-does = "copy (yank) the button's font-family line"
+does = "copy (yank) studio's IdentityFile line"
 
 [[solution]]
-keys = "5j"
-does = "move down 5 lines, to the badge's font-family line"
+keys = "4j"
+does = "move down 4 lines, to the IdentityFile line of nas"
 
 [[solution]]
 keys = "dd"
-does = "delete the old line; the cursor is now on the padding line. The deleted line replaces your copy in the default register, so a plain p would put the line you just deleted"
+does = "delete it; the cursor is now on the HostName line. The deleted line has replaced your copy in the default register, so a plain P would only put back the line you just deleted"
 
 [[solution]]
-keys = '"0'
-does = "choose register 0 for the next put: it always holds your last yank, and deleting never changes it"
+keys = '"0P'
+does = "put from register 0 instead, above the cursor, where the deleted line was: register 0 always holds your last yank, and deleting never changes it"
 
 [[solution]]
-keys = "P"
-does = "put the copied line above the cursor, where the deleted line was"
+keys = "4j"
+does = "move down 4 lines, to the IdentityFile line of backup"
+
+[[solution]]
+keys = "dd"
+does = "delete that one too; the default register now holds this deleted line"
+
+[[solution]]
+keys = '"0P'
+does = "register 0 still holds studio's line, so put it again in place of the deleted one"
+
+[[also]]
+keys = 'yy4jVp4jV"0p'
+does = "select a line and put over it to replace it; the replaced line goes into the default register, so the second replacement must also come from register 0"
