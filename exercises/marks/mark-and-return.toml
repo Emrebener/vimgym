@@ -1,0 +1,54 @@
+title = "Mark a spot and come back to it"
+label = "core"
+kind = "edit"
+goal = "Pass the timeout setting from the top of the file to session.get: timeout= should be followed by its name."
+cursor = [8, 40]
+filetype = "python"
+start = '''
+API_URL = "https://api.example.org/v2"
+TIMEOUT_SECONDS = 15
+MAX_RETRIES = 4
+
+
+def fetch(session, path):
+    url = API_URL + path
+    response = session.get(url, timeout=)
+    response.raise_for_status()
+    return response.json()
+'''
+target = '''
+API_URL = "https://api.example.org/v2"
+TIMEOUT_SECONDS = 15
+MAX_RETRIES = 4
+
+
+def fetch(session, path):
+    url = API_URL + path
+    response = session.get(url, timeout=TIMEOUT_SECONDS)
+    response.raise_for_status()
+    return response.json()
+'''
+
+[[solution]]
+keys = "ma"
+does = "set mark a on the exact character the cursor is on, the = after timeout"
+
+[[solution]]
+keys = "2G"
+does = "jump to line 2, where the setting is defined"
+
+[[solution]]
+keys = "0"
+does = "go to the start of that line, onto the name (Neovim keeps the column when it jumps to a line by number, so the cursor may not be there yet)"
+
+[[solution]]
+keys = "yiw"
+does = "copy (yank) the word under the cursor, TIMEOUT_SECONDS"
+
+[[solution]]
+keys = '`a'
+does = "backtick and a: jump back to mark a, to the exact line and character you marked"
+
+[[solution]]
+keys = "p"
+does = "put the copied name after the cursor, right after the ="

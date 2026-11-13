@@ -1,0 +1,25 @@
+title = "Swap two characters"
+label = "core"
+kind = "edit"
+goal = 'Fix the typo in the commit title: "recieve" should be "receive".'
+cursor = [1, 23]
+start = '''
+Retry uploads that recieve a 503
+
+The storage API sometimes answers 503 under load. Retry those
+requests up to three times before giving up.
+'''
+target = '''
+Retry uploads that receive a 503
+
+The storage API sometimes answers 503 under load. Retry those
+requests up to three times before giving up.
+'''
+
+[[solution]]
+keys = "x"
+does = "delete the i under the cursor; the cursor moves onto the e that followed it, and the i is kept, like a cut"
+
+[[solution]]
+keys = "p"
+does = "put the i back after the cursor, that is after the e: the two letters have swapped places"

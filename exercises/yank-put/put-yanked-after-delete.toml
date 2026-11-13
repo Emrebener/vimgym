@@ -1,0 +1,48 @@
+title = "Put a yanked line after deleting another"
+label = "core"
+kind = "edit"
+goal = "Give the badge the same font-family line as the button, in place of its own."
+cursor = [2, 3]
+filetype = "css"
+start = '''
+.button {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  padding: 6px 12px;
+}
+
+.badge {
+  font-family: serif;
+  padding: 2px 6px;
+}
+'''
+target = '''
+.button {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  padding: 6px 12px;
+}
+
+.badge {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  padding: 2px 6px;
+}
+'''
+
+[[solution]]
+keys = "yy"
+does = "copy (yank) the button's font-family line"
+
+[[solution]]
+keys = "5j"
+does = "move down 5 lines, to the badge's font-family line"
+
+[[solution]]
+keys = "dd"
+does = "delete the old line; the cursor is now on the padding line. The deleted line replaces your copy in the default register, so a plain p would put the line you just deleted"
+
+[[solution]]
+keys = '"0'
+does = "choose register 0 for the next put: it always holds your last yank, and deleting never changes it"
+
+[[solution]]
+keys = "P"
+does = "put the copied line above the cursor, where the deleted line was"

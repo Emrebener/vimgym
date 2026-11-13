@@ -1,0 +1,50 @@
+title = "Replay a recorded edit on the next lines"
+label = "core"
+kind = "edit"
+goal = 'Turn the four column names into strings: each should read "name", with quotes and a comma.'
+cursor = [2, 3]
+filetype = "javascript"
+start = '''
+const columns = [
+  title
+  artist
+  bpm
+  key
+];
+
+export default columns;
+'''
+target = '''
+const columns = [
+  "title",
+  "artist",
+  "bpm",
+  "key",
+];
+
+export default columns;
+'''
+
+[[solution]]
+keys = "qa"
+does = "start recording: from now on every key you type is also saved in register a (the editor shows \"recording @a\")"
+
+[[solution]]
+keys = 'I"<Esc>'
+does = "type a quote at the start of the line and go back to normal mode"
+
+[[solution]]
+keys = 'A",<Esc>'
+does = "type a quote and a comma at the end of the line and go back to normal mode"
+
+[[solution]]
+keys = "j"
+does = "move down to the next name, so that each playback ends where the next one must start"
+
+[[solution]]
+keys = "q"
+does = "stop recording; register a now holds the edit and the move down"
+
+[[solution]]
+keys = "3@a"
+does = "play back register a three times, once for each of the three names left"

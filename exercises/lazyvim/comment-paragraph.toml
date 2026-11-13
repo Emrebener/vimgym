@@ -1,0 +1,38 @@
+title = "Comment out a paragraph"
+label = "lazyvim"
+kind = "edit"
+goal = "Skip the clean-up step for now: comment out its four lines, from the first echo to du."
+cursor = [5, 1]
+filetype = "sh"
+start = '''
+#!/bin/sh
+set -eu
+
+echo "Cleaning old renders..."
+find ~/Music/renders -name '*.wav' -mtime +30 -print
+find ~/Music/renders -name '*.wav' -mtime +30 -delete
+du -sh ~/Music/renders
+
+echo "Exporting stems..."
+./export-stems.sh --format flac
+'''
+target = '''
+#!/bin/sh
+set -eu
+
+# echo "Cleaning old renders..."
+# find ~/Music/renders -name '*.wav' -mtime +30 -print
+# find ~/Music/renders -name '*.wav' -mtime +30 -delete
+# du -sh ~/Music/renders
+#
+echo "Exporting stems..."
+./export-stems.sh --format flac
+'''
+
+[[solution]]
+keys = "gc"
+does = "start Neovim's comment command; it waits to be told which lines"
+
+[[solution]]
+keys = "ap"
+does = "a paragraph: the block of lines around the cursor plus the empty line after it. The four lines get #, the comment marker for shell scripts, and the empty line gets a lone #"

@@ -1,0 +1,26 @@
+title = "Comment out a line"
+label = "lazyvim"
+kind = "edit"
+goal = "Switch off the spelling languages setting by commenting out its line, without deleting it."
+cursor = [5, 5]
+filetype = "lua"
+start = '''
+local opt = vim.opt
+
+opt.relativenumber = true
+opt.wrap = false
+opt.spelllang = { "en", "tr" }
+opt.scrolloff = 8
+'''
+target = '''
+local opt = vim.opt
+
+opt.relativenumber = true
+opt.wrap = false
+-- opt.spelllang = { "en", "tr" }
+opt.scrolloff = 8
+'''
+
+[[solution]]
+keys = "gcc"
+does = "comment out the current line (gc is Neovim's comment command; gcc applies it to one line); the comment marker comes from the file type, here -- for Lua"

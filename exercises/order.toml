@@ -10,4 +10,8 @@ order = [
     "repeat-change", "repeat-on-words", "change-next-match",
     "prepend-list", "replace-everywhere", "replace-in-selection", "reuse-the-match",
     "swap-selection-end",
+    "duplicate-line", "swap-characters", "swap-lines", "put-yanked-after-delete",
+    "record-and-replay", "replay-on-lines",
+    "mark-and-return", "jump-back",
+    "flash-jump", "comment-line", "comment-paragraph",
 ]

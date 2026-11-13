@@ -1,0 +1,54 @@
+title = "Jump back to where you were"
+label = "core"
+kind = "edit"
+goal = "Change the Python version further down from 3.11 to 3.12, then come back here and move the runner from ubuntu-22.04 to ubuntu-24.04."
+cursor = [7, 21]
+filetype = "yaml"
+start = '''
+name: test
+
+on: [push]
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+'''
+target = '''
+name: test
+
+on: [push]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+'''
+
+[[solution]]
+keys = "/11"
+does = "search forward for 11, the end of the Python version"
+
+[[solution]]
+keys = "<CR>"
+does = "jump to it; a search counts as a jump, so the editor remembers where you were before it"
+
+[[solution]]
+keys = "cw12<Esc>"
+does = "change the word 11 to 12 and go back to normal mode"
+
+[[solution]]
+keys = "<C-o>"
+does = "Ctrl-o: go back to where the cursor was before the jump, on the 22 of the runner line"
+
+[[solution]]
+keys = "cw24<Esc>"
+does = "change the word 22 to 24 and go back to normal mode"

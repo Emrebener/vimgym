@@ -1,0 +1,30 @@
+title = "Swap a line with the one below it"
+label = "core"
+kind = "edit"
+goal = "The pip install runs before requirements.txt is copied in: swap those two lines."
+cursor = [3, 1]
+filetype = "dockerfile"
+start = '''
+FROM python:3.12-slim
+WORKDIR /app
+RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt .
+COPY . .
+CMD ["python", "-m", "app"]
+'''
+target = '''
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+CMD ["python", "-m", "app"]
+'''
+
+[[solution]]
+keys = "dd"
+does = "delete the RUN line; it is kept, like a cut, and the cursor is now on the COPY line that moved up"
+
+[[solution]]
+keys = "p"
+does = "put the RUN line back below the COPY line: the two lines have swapped places"

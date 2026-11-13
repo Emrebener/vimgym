@@ -1,0 +1,26 @@
+title = "Duplicate a line"
+label = "core"
+kind = "edit"
+goal = "Start a second hi-hat part: put an exact copy of the hat line right below it."
+cursor = [4, 1]
+start = '''
+# 16 steps, 124 bpm
+kick   x . . . x . . . x . . . x . . .
+snare  . . . . x . . . . . . . x . . .
+hat    x . x . x . x . x . x . x . x .
+'''
+target = '''
+# 16 steps, 124 bpm
+kick   x . . . x . . . x . . . x . . .
+snare  . . . . x . . . . . . . x . . .
+hat    x . x . x . x . x . x . x . x .
+hat    x . x . x . x . x . x . x . x .
+'''
+
+[[solution]]
+keys = "yy"
+does = "copy (yank) the whole line the cursor is on"
+
+[[solution]]
+keys = "p"
+does = "put the copied line below the current line"

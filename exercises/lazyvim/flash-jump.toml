@@ -1,0 +1,27 @@
+title = "Jump anywhere on screen with flash"
+label = "lazyvim"
+kind = "move"
+goal = 'Put the cursor on "reverb".'
+cursor = [1, 1]
+start = '''
+Mix notes, track 3 "Paper Boats"
+
+The vocal sits too far back in the chorus; bring it up 1.5 dB
+and try a gentler de-esser. The kick and the bass still fight
+around 80 Hz, so cut the bass there and leave the kick alone.
+The stereo width on the guitars is great, but the reverb tail
+on the last chorus runs into the outro and masks the fade.
+'''
+land_on = [6, 51, 6]
+
+[[solution]]
+keys = "s"
+does = "start a flash jump (LazyVim's flash plugin): it waits for the letters you want to reach"
+
+[[solution]]
+keys = "re"
+does = "type the first two letters of the word; flash highlights every place they appear on screen and draws a short label (a letter) on each"
+
+[[solution]]
+keys = "<label>"
+does = "type the label shown on reverb: the cursor jumps straight there"

@@ -1,0 +1,54 @@
+title = "Record an edit and replay it"
+label = "core"
+kind = "edit"
+goal = "Port both print lines to Python 3: each should read print(...), with brackets around everything after print."
+cursor = [2, 5]
+filetype = "python"
+start = '''
+def summary(session):
+    print "Session:", session.name
+    tracks = [t for t in session.tracks if not t.muted]
+    length = max(t.end for t in tracks)
+    print "Unmuted tracks:", len(tracks)
+    return length
+'''
+target = '''
+def summary(session):
+    print("Session:", session.name)
+    tracks = [t for t in session.tracks if not t.muted]
+    length = max(t.end for t in tracks)
+    print("Unmuted tracks:", len(tracks))
+    return length
+'''
+
+[[solution]]
+keys = "qa"
+does = "start recording: from now on every key you type is also saved in register a (the editor shows \"recording @a\")"
+
+[[solution]]
+keys = "^"
+does = "go to the first character of the line; this makes the recording work wherever the cursor is on the line when it is played back"
+
+[[solution]]
+keys = "el"
+does = "move to the end of the word print, then one more character, onto the space after it"
+
+[[solution]]
+keys = "r("
+does = "replace that space with an opening bracket"
+
+[[solution]]
+keys = "A)<Esc>"
+does = "add the closing bracket at the end of the line and go back to normal mode"
+
+[[solution]]
+keys = "q"
+does = "stop recording; register a now holds the whole edit"
+
+[[solution]]
+keys = "3j"
+does = "move down 3 lines, to the other print line"
+
+[[solution]]
+keys = "@a"
+does = "play back register a: the same edit happens on this line"
