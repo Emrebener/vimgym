@@ -11,6 +11,25 @@ It was built for one setup (Neovim with LazyVim on Linux) and one person, and it
 small: 50 exercises on the techniques that pay off daily, sessions of a few minutes, no streaks and
 no backlog.
 
+## Screenshots
+
+Taken in factory-default Neovim (`VIMGYM_NVIM_CLEAN=1`) with a temporary state directory, not in
+the real config, so the colours and status lines are Neovim's defaults.
+`scripts/screenshots/make.sh` regenerates them (it needs tmux, Chromium and the JetBrainsMono Nerd
+Font); check each image before committing.
+
+An exercise: the strip with the goal, your text on the left and the target on the right:
+
+![An exercise with the strip, the text to edit and the target](docs/screenshots/session.png)
+
+The same exercise after `F1`, with the taught solution as steps:
+
+![The solution shown as steps with an explanation each](docs/screenshots/solution.png)
+
+The summary printed when Neovim closes:
+
+![The summary of a two-exercise session](docs/screenshots/summary.png)
+
 ## Install
 
 Requirements: Neovim (built against 0.12 with LazyVim), Python 3.12 or newer, and
