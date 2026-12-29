@@ -2,6 +2,8 @@
 name = "vimgym"
 version = "0.1.0"
 description = "Vim practice exercises run inside real Neovim"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = []
 

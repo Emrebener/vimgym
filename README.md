@@ -32,17 +32,19 @@ The summary printed when Neovim closes:
 
 ## Install
 
-Requirements: Neovim (built against 0.12 with LazyVim), Python 3.12 or newer, and
-[uv](https://docs.astral.sh/uv/). `vimgym check` also needs plain `vim`; the test suite needs `tmux`.
+Requirements: Neovim (tested on 0.12.6 and 0.13.0), Python 3.12 or newer, and
+[uv](https://docs.astral.sh/uv/). LazyVim is what it was built with, but it is not required.
+`vimgym check` also needs plain `vim`; the test suite needs `tmux`.
 
 ```sh
-git clone git@github.com:Emrebener/vimgym.git
+git clone https://github.com/Emrebener/vimgym.git
 cd vimgym
 uv tool install --editable .
 ```
 
-The install is editable on purpose: exercises are read from this folder, so keep the clone, and
-anything you add shows up at once.
+The install has to be editable: exercises are read from this folder, so keep the clone, and
+anything you add shows up at once. A plain install (`uv tool install git+https://...`) has no
+exercises.
 
 ## A session
 
@@ -192,7 +194,8 @@ add yourself are shown before the rest of the starter set.
 
 ## What it does to your editor
 
-A session is your real Neovim with your real config, so vimgym takes care to leave no trace:
+A session is your real Neovim with your real config. Under LazyVim, vimgym takes care to leave no
+trace:
 
 - yanks and deletes inside exercises do not reach the system clipboard;
 - no Neovim history is read or written, and no editor session is saved;
@@ -200,6 +203,14 @@ A session is your real Neovim with your real config, so vimgym takes care to lea
 
 Two things any start of your Neovim does still happen: it appends to Neovim's log files, and
 lazy.nvim may run its periodic plugin update check.
+
+With another config, some of this may not hold:
+
+- the clipboard is protected by clearing Neovim's `clipboard` option, so a mapping that names the
+  clipboard register itself (such as `y` mapped to `"+y`) still copies to it;
+- persistence.nvim, LazyVim's session saver, is the only one vimgym stops. Any other runs as usual,
+  in the temporary folder the session starts in;
+- whatever else your config does when Neovim starts or exits, it does here too.
 
 Progress is saved in `~/.local/state/vimgym/` (or `$XDG_STATE_HOME/vimgym`, or `$VIMGYM_STATE_DIR`).
 Delete that folder to start over.
@@ -210,11 +221,17 @@ Delete that folder to start over.
 - Key counting hooks into the which-key plugin. After updating plugins, run
   `VIMGYM_REALCONFIG=1 uv run pytest -m realconfig` in this folder; if the hook ever breaks, the
   session says so in the strip.
-- `vimgym check` expects LazyVim (it verifies that flash and mini.ai are loaded before trusting a
-  replay). Sessions themselves also run in stock Neovim.
+- Without LazyVim everything works except `flash-jump`, which needs the flash plugin: drop it with
+  `F2`. An exercise can also behave differently if your config remaps the keys it teaches.
+- `vimgym check` replays under whatever config you have. If that is LazyVim, it first verifies that
+  flash and mini.ai are loaded.
 
 ## Working on it
 
 `uv run pytest` runs the tests against factory-default Neovim and temporary folders, so it is safe
 at any time. `CLAUDE.md` describes how the code is laid out and the rules for touching anything that
 runs under the real config.
+
+## License
+
+[MIT](LICENSE)

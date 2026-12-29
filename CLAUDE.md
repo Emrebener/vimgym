@@ -23,7 +23,8 @@ Install with `uv tool install --editable .` (editable, so repo changes apply at 
 2. `session.py` writes a spec file and starts **one** Neovim for the whole session.
 3. `nvim/lua/vimgym/session.lua` draws the strip, loads each exercise into a fresh scratch buffer,
    counts typed keys, ends an exercise the instant its goal is met, and appends the outcome to
-   `journal.jsonl` right then.
+   `journal.jsonl` right then. Keys come from `vim.on_key`, plus wrappers around `getchar()` and
+   `getcharstr()` and expression mappings: since Neovim 0.13 `on_key` misses keys read there.
 4. Back in Python, the journal is folded into `state.json` and kept in `history.jsonl`.
 
 | File | Job |
@@ -86,7 +87,8 @@ failure happened or nearly did.
 - Add and remove them with the skills in `.claude/skills/` (`add-exercise`, `remove-exercise`);
   the format and every authoring rule are in `add-exercise/SKILL.md`.
 - `vimgym check` must pass for anything new. It replays under the full config and, for `core`, in
-  real Vim, so a solution that only works under LazyVim cannot keep a `core` label.
+  real Vim, so a solution that only works under LazyVim cannot keep a `core` label. It also works
+  without LazyVim, but a LazyVim config that did not fully load fails every exercise.
 
 ## Conventions
 
