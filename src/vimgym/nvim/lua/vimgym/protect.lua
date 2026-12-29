@@ -1,5 +1,5 @@
--- Keep vimgym from touching the user's real editor state (see "Protecting the real editor" in the
--- design). Used by practice sessions and by `vimgym check`. Call apply() after LazyVim's VeryLazy,
+-- Keep vimgym from touching the user's real editor state (see "Protect the real editor" in
+-- CLAUDE.md). Used by practice sessions and by `vimgym check`. Call apply() after LazyVim's VeryLazy,
 -- which would otherwise restore `clipboard`.
 local M = {}
 

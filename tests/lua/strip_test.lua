@@ -31,7 +31,7 @@ assert(sol[1]:find('SOLUTION', 1, true) and sol[1]:find('V   j   Enter', 1, true
 assert(sol[2] == '')
 assert(sol[3]:find('V', 1, true) and sol[3]:find('select the whole current line', 1, true))
 assert(#sol == 5)
--- the keys line up in a column, as in the spec's "Showing solutions"
+-- the explanations line up in a column
 assert(sol[3]:find('select', 1, true) == sol[5]:find('run it', 1, true))
 -- a dropped exercise says how to undo the drop
 local dropped = strip.render({ index = 2, total = 2, counts = { clean = 0, long = 0, with_solution = 0, dropped = 1 },

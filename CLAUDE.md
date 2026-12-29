@@ -104,10 +104,4 @@ failure happened or nearly did.
 - Two `vimgym` commands folding results in within milliseconds of each other can raise an error
   and duplicate a history line (saved progress stays correct).
 - The flash-jump exercise cannot be replayed, so `check` skips and lists it.
-- Not in the starter set, though the design's examples mention them: the normal-mode `&`, a named
-  register, flash inside an operator.
-
-## Background
-
-- Design, with the reasons behind the decisions: `docs/superpowers/specs/2026-11-13-vimgym-design.md`
-- Implementation plan: `docs/superpowers/plans/2026-11-13-vimgym.md`
+- Not in the starter set: the normal-mode `&`, a named register, flash inside an operator.

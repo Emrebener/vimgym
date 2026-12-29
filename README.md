@@ -217,4 +217,4 @@ Delete that folder to start over.
 
 `uv run pytest` runs the tests against factory-default Neovim and temporary folders, so it is safe
 at any time. `CLAUDE.md` describes how the code is laid out and the rules for touching anything that
-runs under the real config; the design and its reasoning are in `docs/superpowers/specs/`.
+runs under the real config.
