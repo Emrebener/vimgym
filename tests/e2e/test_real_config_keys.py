@@ -64,3 +64,20 @@ def test_keys_after_a_prefix_key_are_counted_once(real_gym):
     t.wait_gone()
     assert real_gym.journal()[0]["keys"] == [
         "g", "g", "2", "j", "V", "j", ":", "s", "/", "^", "/", "-", "<Space>", "/", "<CR>"]
+
+
+# mini.ai's `i` is an expression mapping that reads the next key. Typed fast, which-key stays out.
+@pytest.mark.parametrize("pause", [0, PAUSE])
+def test_a_text_object_is_counted_once(real_gym, pause):
+    t = real_gym.run("duplicate-line")
+    t.wait_for("GOAL", timeout=20)
+    if pause:
+        t.send("y")
+        time.sleep(pause)
+        t.type("iw")
+    else:
+        t.type("yiw")
+    time.sleep(0.5)
+    t.type("yyp")
+    t.wait_gone()
+    assert real_gym.journal()[0]["keys"] == list("yiwyyp")

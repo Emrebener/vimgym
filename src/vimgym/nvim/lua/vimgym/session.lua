@@ -25,6 +25,8 @@ local S = {
   target_buf = nil,
   keys = {}, -- counted keys of the current exercise, as format.tokens gives them
   refed = {}, -- keys which-key has fed back as typed and on_key is still to see; not counted
+  on_key_ran = false, -- on_key ran since a plugin last started reading a key (watch_getchar)
+  expr_typed = '', -- typed keys of the expression mapping that is running (watch_expr_mappings)
   started_at = nil, -- vim.uv.hrtime() of the first counted key
   active = false, -- an exercise is shown and not yet finished
   helped = false, -- F1 was pressed during the current exercise
@@ -370,7 +372,11 @@ end
 -- The second argument of on_key is the key as typed, before mappings; it is empty for keys fed
 -- by code. Keys during the pause after a finished exercise are not counted.
 -- Never return '' here: that would swallow the key.
-local function on_key(_, typed)
+local function on_key(key, typed)
+  S.on_key_ran = true
+  if key ~= nil then -- Neovim's own call, not watch_getchar's: any expression mapping is done
+    S.expr_typed = ''
+  end
   if not S.active or typed == nil or typed == '' then
     return
   end
@@ -386,9 +392,57 @@ local function on_key(_, typed)
   end
 end
 
+-- Plugins read some keys themselves with getchar() or getcharstr(): flash's `f`, mini.ai's text
+-- objects, which-key. Since Neovim 0.13 on_key does not see those keys, so wrap both functions and
+-- hand it what it missed. Left out: a key that is only looked at (`getchar(1)`), which is still to
+-- come, and keys replayed by a macro, which nobody typed.
+local function watch_getchar()
+  for _, name in ipairs({ 'getchar', 'getcharstr' }) do
+    local read = vim.fn[name]
+    vim.fn[name] = function(...)
+      S.on_key_ran = false
+      local key = read(...)
+      if not S.on_key_ran and select(1, ...) ~= 1 then
+        pcall(function() -- bookkeeping only: an error here must never cost the plugin its key
+          if vim.fn.reg_executing() == '' then
+            local typed = type(key) == 'number' and (key == 0 and '' or vim.fn.nr2char(key)) or key
+            typed, S.expr_typed = S.expr_typed .. typed, ''
+            on_key(nil, typed)
+          end
+        end)
+      end
+      return key
+    end
+  end
+end
+
+-- An expression mapping that reads a key itself (mini.ai's `i` and `a`) also hides the keys that
+-- were typed for the mapping, since Neovim 0.13. So have each one note them, for watch_getchar to
+-- pass on together with the key it reads. If it reads none, on_key gets them as always.
+local function watch_expr_mappings()
+  for _, mode in ipairs({ 'n', 'x', 'o' }) do
+    for _, map in ipairs(vim.api.nvim_get_keymap(mode)) do
+      if map.expr == 1 and map.callback then
+        pcall(vim.api.nvim_set_keymap, mode, map.lhs, '', {
+          expr = true,
+          callback = function()
+            S.expr_typed = map.lhsraw
+            return map.callback()
+          end,
+          noremap = map.noremap == 1,
+          silent = map.silent == 1,
+          nowait = map.nowait == 1,
+          replace_keycodes = map.replace_keycodes == 1,
+          desc = map.desc,
+        })
+      end
+    end
+  end
+end
+
 -- which-key (under LazyVim) takes over after one of its prefix keys in normal mode (`g`, `z`,
 -- `<leader>` ...) and as visual or operator-pending mode starts, unless the next key is already
--- waiting: it reads the following keys itself with getcharstr(), which on_key sees as typed, then
+-- waiting: it reads the following keys itself with getcharstr(), which are counted as typed, then
 -- State.execute() feeds them back with `nvim_feedkeys(keys, 'mit')`, the prefix and any count
 -- included. The `t` flag makes on_key see them as typed a second time. Wrap execute() to note
 -- what it feeds as typed, so on_key can pass over that copy. which-key itself is left working:
@@ -478,6 +532,8 @@ local function setup()
   if not protect() then
     return
   end
+  watch_getchar()
+  watch_expr_mappings()
   watch_which_key()
   S.work_win = find_work_win()
   vim.api.nvim_set_current_win(S.work_win)

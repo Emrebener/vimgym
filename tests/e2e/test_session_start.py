@@ -37,6 +37,7 @@ def test_the_placeholder_does_not_load_a_session_saver(gym, tmp_path):
 # given with `--cmd` before the config, can stop the save. It does two things, and each is enough
 # on its own: stop() deletes the saver's exit hook before it runs (`cooperative`: the hook never
 # runs), and the named buffers are wiped (`stuck`: the hook runs and finds nothing to save).
+# Neovim 0.13, killed while this busy, exits without running any exit hook: nothing to save either.
 @pytest.mark.parametrize("mode, hook_ran", [("cooperative", False), ("stuck", True)])
 def test_a_session_killed_before_its_start_command_saves_no_session(gym, tmp_path, mode,
                                                                      hook_ran):
@@ -44,9 +45,11 @@ def test_a_session_killed_before_its_start_command_saves_no_session(gym, tmp_pat
     t = gym.run("duplicate-line", nvim_args=("--cmd", f"luafile {script}"))
     wait_for_log(log, "loaded")
     t.close()                                           # like closing the terminal
-    lines = wait_for_log(log, "leave")
+    assert gym.wait_for_nvim_exit(10)
+    lines = log.read_text().split()
     assert "save" not in lines
-    assert ("callback" in lines) == hook_ran
+    if "leave" in lines:
+        assert ("callback" in lines) == hook_ran
 
 
 # vimgym's own setup never runs here (it waits for a VeryLazy that never comes).
