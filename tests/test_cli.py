@@ -162,3 +162,11 @@ def test_help_explains_commands_keys_outcomes_and_where_progress_lives(cli_env, 
                  "clean", "long", "with solution", "dropped", "XDG_STATE_HOME",
                  "~/.local/state/vimgym", str(cli_env.state_dir)):
         assert word in out, word
+
+
+@pytest.mark.parametrize("argv", [[], ["list"], ["check"]])
+def test_a_missing_exercise_folder_says_how_to_install(cli_env, monkeypatch, capsys, tmp_path, argv):
+    monkeypatch.setenv("VIMGYM_EXERCISES", str(tmp_path / "nowhere"))
+    assert cli.main(argv) == 1
+    err = capsys.readouterr().err
+    assert str(tmp_path / "nowhere") in err and "uv tool install --editable ." in err

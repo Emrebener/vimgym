@@ -20,6 +20,7 @@ from pathlib import Path
 from vimgym import keys, paths
 from vimgym.exercise import Exercise, Library, Step
 
+# Loaded and mapped by LazyVim at start-up: without them a replay under it proves nothing.
 REQUIRED_LOADED = ("lazy", "flash", "mini.ai", "f mapped", "n mapped")
 FORMAT_OPTIONS = ("shiftwidth", "tabstop", "expandtab", "joinspaces", "autoindent", "smartindent",
                   "formatoptions")
@@ -80,8 +81,8 @@ def _request(exercises: list[Exercise]) -> dict:
 def replay_nvim(exercises: list[Exercise]) -> dict:
     """Replay every exercise in one headless Neovim under the user's config.
 
-    Returns `{"loaded": {name: bool}, "results": {id: {"solution": result, "also": result | None,
-    "options": {...}}}}`, each result being `{"lines": [...], "cursor": [line, char_column]}`
+    Returns `{"lazyvim": bool, "loaded": {name: bool}, "results": {id: {"solution": result,
+    "also": result | None, "options": {...}}}}`, each result being `{"lines": [...], "cursor": [line, char_column]}`
     (`cursor` is None when the keys left the exercise buffer). Raises ReplayError on a timeout, a
     missing result, a Lua error, or a refusal to feed keys because the editor was not protected.
     """
@@ -121,7 +122,7 @@ def replay_nvim(exercises: list[Exercise]) -> dict:
                           f"{data['refused']}")
     if data.get("error"):
         raise ReplayError(f"Neovim replay failed: {data['error'].splitlines()[0]}")
-    return {"loaded": data["loaded"], "results": data["results"]}
+    return {name: data[name] for name in ("lazyvim", "loaded", "results")}
 
 
 # --- Vim ---------------------------------------------------------------------------------------
@@ -260,7 +261,7 @@ def run(library: Library, ids: list[str]) -> list[CheckResult]:
             failure = str(error)
         else:
             missing = [name for name in REQUIRED_LOADED if not nvim["loaded"].get(name)]
-            if missing:
+            if nvim["lazyvim"] and missing:
                 failure = f"config not fully loaded: missing {', '.join(missing)}"
         for ex in to_replay:
             if failure:

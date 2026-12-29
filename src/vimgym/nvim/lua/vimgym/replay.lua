@@ -3,8 +3,8 @@
 --
 -- The request (JSON, path in env VIMGYM_REPLAY_REQUEST) holds `settle_ms`, `format_options` and
 -- `exercises` ({ id, start, cursor, filetype, solution, also }, keys in Neovim key notation, `also`
--- may be null). The result (path in env VIMGYM_REPLAY_RESULT) holds `loaded`, `results` keyed by
--- id, and `refused` or `error` when the replay stopped early.
+-- may be null). The result (path in env VIMGYM_REPLAY_RESULT) holds `lazyvim`, `loaded`, `results`
+-- keyed by id, and `refused` or `error` when the replay stopped early.
 local isolate = require('vimgym.isolate')
 local protect = require('vimgym.protect')
 
@@ -12,6 +12,7 @@ local M = {}
 
 local R = {
   request = nil,
+  lazyvim = nil,
   loaded = nil,
   results = vim.empty_dict(),
   done = false,
@@ -38,7 +39,7 @@ local function finish(extra)
     return
   end
   R.done = true
-  local result = { loaded = R.loaded or vim.empty_dict(), results = R.results }
+  local result = { lazyvim = R.lazyvim, loaded = R.loaded or vim.empty_dict(), results = R.results }
   for key, value in pairs(extra or {}) do
     result[key] = value
   end
@@ -66,7 +67,17 @@ local function has_normal_mapping(lhs)
   return next(vim.fn.maparg(lhs, 'n', false, true)) ~= nil
 end
 
--- What `check` needs loaded before it trusts a result (check.REQUIRED_LOADED).
+-- Whether this is a LazyVim config. LazyVim keeps lazyvim.json in the config folder, so one that
+-- failed to load is still recognised, and `check` can refuse to trust a replay without it.
+local function is_lazyvim()
+  if vim.tbl_contains(vim.v.argv, '--clean') then
+    return false
+  end
+  return package.loaded['lazyvim.util'] ~= nil
+    or vim.fn.filereadable(vim.fn.stdpath('config') .. '/lazyvim.json') == 1
+end
+
+-- What `check` needs loaded, under LazyVim, before it trusts a result (check.REQUIRED_LOADED).
 local function loaded()
   return {
     lazy = package.loaded['lazy'] ~= nil,
@@ -154,6 +165,7 @@ end
 local function begin()
   protect.apply()
   vim.defer_fn(guarded(function()
+    R.lazyvim = is_lazyvim()
     R.loaded = loaded()
     run_jobs(jobs(), 1)
   end), R.request.settle_ms)

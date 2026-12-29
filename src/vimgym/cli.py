@@ -95,6 +95,10 @@ def main(argv: list[str] | None = None, *, today: date | None = None,
     today = today or date.today()
     rng = rng or random.Random()
 
+    if not paths.exercises_dir().is_dir():
+        print(f"vimgym: no exercises folder at {paths.exercises_dir()}; install vimgym from a clone "
+              'with "uv tool install --editable ."', file=sys.stderr)
+        return 1
     library = load_library(paths.exercises_dir())
     for problem in library.problems:
         print(f"vimgym: {problem}", file=sys.stderr)

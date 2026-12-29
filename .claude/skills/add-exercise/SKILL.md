@@ -93,7 +93,8 @@ does = "block-select down to the line ends, then type the comma once for both li
 - `n` / `N` are always forward / backward under LazyVim: none after a backward search (`?`, `#`).
 - Text objects (`ciw`, `ci"`, `da(` ...): start with the cursor inside the object.
 - `<` / `>` on a selection: do not rely on the selection being kept or dropped afterwards.
-- `>>` indents 2 spaces by default (a `filetype` can change it), `J` puts 1 space after a full
+- `>>` indents 2 spaces by default, but by the user's settings elsewhere: give the exercise a
+  `filetype` that sets its own indent, such as `yaml`. `J` puts 1 space after a full
   stop, `o`/`O` keep the indent and continue comment leaders. Write `target` as LazyVim does it;
   avoid a full stop at a `J` join and comments before `o`/`O`.
 

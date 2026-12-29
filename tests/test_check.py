@@ -90,7 +90,7 @@ def perfect_nvim(exercises):
         if ex.kind == "edit":
             return {"lines": ex.target, "cursor": [1, 1]}
         return {"lines": ex.start, "cursor": [ex.land_on[0], ex.land_on[1]]}
-    return {"loaded": {name: True for name in check.REQUIRED_LOADED},
+    return {"lazyvim": True, "loaded": {name: True for name in check.REQUIRED_LOADED},
             "results": {ex.id: {"solution": reached(ex), "also": reached(ex) if ex.also else None,
                                 "options": LAZYVIM_FORMAT} for ex in exercises}}
 
@@ -172,12 +172,38 @@ def test_label_placeholder_is_skipped_and_listed(tmp_path):
     (r,) = check.run(lib, [])
     assert r.skipped and r.ok
 
-def test_config_not_fully_loaded_fails_everything(tmp_path, monkeypatch):
-    monkeypatch.setenv("VIMGYM_NVIM_CLEAN", "1")
+@pytest.fixture
+def own_config(tmp_path, monkeypatch):
+    """An empty Neovim config of its own instead of the user's (nor their plugins or state)."""
+    for name in ("CONFIG", "DATA", "STATE", "CACHE"):
+        monkeypatch.setenv(f"XDG_{name}_HOME", str(tmp_path / name.lower()))
+    monkeypatch.delenv("NVIM_APPNAME", raising=False)
+    monkeypatch.delenv("VIMGYM_NVIM_CLEAN")
+    config = tmp_path / "config" / "nvim"
+    config.mkdir(parents=True)
+    return config
+
+def test_a_lazyvim_that_does_not_fully_load_fails_everything(tmp_path, own_config):
+    (own_config / "lazyvim.json").write_text("{}")      # a LazyVim config whose LazyVim is broken
     lib = make(tmp_path, "any")
     (r,) = check.run(lib, [])
     assert not r.ok and "not fully loaded" in " ".join(r.messages)
     assert "missing lazy, flash, mini.ai, f mapped, n mapped" in r.messages[0]
+
+def test_a_config_without_lazyvim_can_check(tmp_path, own_config):
+    good = make(tmp_path / "a", "good")
+    bad = make(tmp_path / "b", "bad", solution=[("x", "oops")])
+    assert [r.ok for r in check.run(good, [])] == [True]
+    assert [r.ok for r in check.run(bad, [])] == [False]
+
+def test_factory_default_neovim_can_check(tmp_path, clean_nvim):
+    assert [r.ok for r in check.run(make(tmp_path, "good"), [])] == [True]
+
+# `>>` follows the user's 'shiftwidth' unless the exercise's file type sets its own.
+def test_indent_line_passes_under_default_settings(clean_nvim, monkeypatch):
+    monkeypatch.delenv("VIMGYM_EXERCISES", raising=False)
+    (r,) = check.run(load_library(paths.exercises_dir()), ["indent-line"])
+    assert r.ok, r.messages
 
 def test_unknown_id_is_an_error_result(fixture_library, monkeypatch):
     monkeypatch.setattr(check, "replay_nvim", perfect_nvim)
@@ -397,9 +423,11 @@ def test_cli_check_lists_failures_and_skipped(cli_env, monkeypatch, capsys):
     flashy = (FIXTURES / "yank-put" / "duplicate-line.toml").read_text().replace(
         'label = "core"', 'label = "lazyvim"').replace('keys = "p"', 'keys = "<label>"')
     cli_env.add_file("lazyvim/flashy.toml", flashy)
-    assert cli.main(["check", "duplicate-line", "flashy"]) == 1
+    cli_env.add_file("misc/bad.toml", (FIXTURES / "yank-put" / "duplicate-line.toml").read_text()
+                     .replace('keys = "p"', 'keys = "P"').replace('keys = "yy"', 'keys = "dd"'))
+    assert cli.main(["check", "bad", "flashy"]) == 1
     out = capsys.readouterr().out
-    assert "duplicate-line: config not fully loaded" in out
+    assert "bad: solution in Neovim" in out
     assert "skipped" in out and "flashy" in out
 
 def test_cli_check_unknown_id(cli_env, monkeypatch, capsys):
